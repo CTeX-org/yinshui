@@ -12,13 +12,15 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Build Yinshui Song and Yinshui Hei.
+"""Build the Yinshui fonts.
 
-Each font is an official static Simplified Chinese subset OTF of Source Han
-Serif or Source Han Sans whose CFF outlines are converted to TrueType outlines
-and whose names are changed. Everything else is carried over from the source
-font. Every result is checked against its source font and is written to the
-output directory only if all checks pass.
+Yinshui Song and Yinshui Hei are official static Simplified Chinese subset
+OTFs of Source Han Serif and Source Han Sans whose CFF outlines are converted
+to TrueType outlines. Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB
+Lite and Zhuque Fangsong, which already have TrueType outlines; their glyphs
+are left as they are. All fonts are renamed. Every result is checked against
+its source font and is written to the output directory only if all checks
+pass.
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,9 +44,10 @@ from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables.DefaultTable import DefaultTable
 
 # Version of the Yinshui fonts, written to the name table and to head.fontRevision.
-VERSION = "0.100"
+VERSION = "0.110"
 
 # Maximum distance, in font units, between a cubic curve of the source font and
 # the quadratic spline that replaces it. Coordinates are rounded to integers
@@ -57,20 +61,28 @@ VENDOR_ID = "CTEX"
 ROOT = Path(__file__).resolve().parent
 TRUETYPE_SFNT_VERSION = "\x00\x01\x00\x00"
 
-# Tables of the source font that have no place in a TrueType-flavored font.
-# DSIG is dropped because the signature does not cover the converted font.
-DROPPED_TABLES = ("CFF ", "VORG", "DSIG")
-# Tables that must be byte-for-byte identical to the source font.
+# Tables of a CFF-flavored source font that have no place in a
+# TrueType-flavored font.
+CFF_ONLY_TABLES = ("CFF ", "VORG")
+# The digital signature does not cover the modified font.
+SIGNATURE_TABLE = "DSIG"
+# Tables of a converted font that must be byte-for-byte identical to the source font.
 UNTOUCHED_TABLES = ("BASE", "GDEF", "GPOS", "GSUB")
-# Name IDs whose text is kept as it is: copyright, subfamily, trademark,
-# designer, license description and license URL.
-KEPT_NAME_IDS = (0, 2, 7, 9, 13, 14)
-# Name IDs that present the font name to users. None of them may contain a
-# Reserved Font Name of the source font.
-FONT_NAME_IDS = (1, 3, 4, 6, 16, 17, 18, 21, 22)
-RESERVED_WORDS = ("source", "思源")
+# The only tables that change in a font whose outlines are not converted.
+PATCHED_TABLES = ("name", "OS/2", "head")
 
-# Limits used when comparing the converted outlines with the source outlines.
+# Name IDs whose text is kept as it is: copyright, subfamily, trademark,
+# designer, designer URL, license description, license URL, typographic
+# subfamily and sample text. Names of OpenType features (256 and above) are
+# kept as well.
+KEPT_NAME_IDS = (0, 2, 7, 9, 12, 13, 14, 17, 19)
+# Name IDs in which the family name of the source font is replaced.
+FAMILY_NAME_IDS = (1, 4, 16, 18, 21)
+# Name IDs that present the font name to users. None of them may contain the
+# family name or a Reserved Font Name of the source font.
+FONT_NAME_IDS = (1, 3, 4, 6, 16, 18, 21)
+
+# Limits used when comparing converted outlines with the source outlines.
 # A glyph fails if an edge of its bounding box moves by more than
 # MAX_BOUNDS_DIFF units, or if its area changes by more than MAX_AREA_DIFF
 # square units per unit of bounding-box perimeter (roughly the mean distance
@@ -87,26 +99,26 @@ class Family:
     ps_name: str  # PostScript family name, also the file name prefix
     upstream: str  # English family name of the source font
     upstream_zh: str  # Chinese family name of the source font
-    upstream_ps: str  # PostScript family name of the source font
-    repo: str  # GitHub repository of the source font
-    tag: str  # Git tag the source font is taken from
     upstream_version: str
+    upstream_author: str
+    reserved: tuple[str, ...]  # Reserved Font Names of the source font, in lower case
 
 
 @dataclass(frozen=True)
 class Font:
     family: Family
     style: str
-    sha256: str  # SHA-256 of the source OTF
+    url: str  # download URL of the source font, or of a zip archive that holds it
+    sha256: str  # SHA-256 of the downloaded file
+    member: str = ""  # name of the source font inside the archive, if the URL is an archive
+
+    @property
+    def download_name(self) -> str:
+        return self.url.rsplit("/", 1)[-1]
 
     @property
     def source_name(self) -> str:
-        return f"{self.family.upstream_ps}-{self.style}.otf"
-
-    @property
-    def url(self) -> str:
-        fam = self.family
-        return f"https://github.com/{fam.repo}/raw/{fam.tag}/SubsetOTF/CN/{self.source_name}"
+        return self.member or self.download_name
 
     @property
     def ps_name(self) -> str:
@@ -123,10 +135,9 @@ SONG = Family(
     ps_name="YinshuiSong",
     upstream="Source Han Serif CN",
     upstream_zh="思源宋体 CN",
-    upstream_ps="SourceHanSerifCN",
-    repo="adobe-fonts/source-han-serif",
-    tag="2.003R",
     upstream_version="2.003",
+    upstream_author="Adobe",
+    reserved=("source", "思源"),
 )
 HEI = Family(
     name="Yinshui Hei",
@@ -134,16 +145,74 @@ HEI = Family(
     ps_name="YinshuiHei",
     upstream="Source Han Sans CN",
     upstream_zh="思源黑体 CN",
-    upstream_ps="SourceHanSansCN",
-    repo="adobe-fonts/source-han-sans",
-    tag="2.005R",
     upstream_version="2.005",
+    upstream_author="Adobe",
+    reserved=("source", "思源"),
 )
+WENKAI = Family(
+    name="Yinshui WenKai",
+    name_zh="饮水文楷",
+    ps_name="YinshuiWenKai",
+    upstream="LXGW WenKai GB Lite",
+    upstream_zh="霞鹜文楷 GB 轻便版",
+    upstream_version="1.530",
+    upstream_author="LXGW",
+    reserved=("霞鹜", "霞鶩", "落霞孤鹜", "落霞孤鶩", "lxgw"),
+)
+ZHUQUE = Family(
+    name="Yinshui ZhuqueFang",
+    name_zh="饮水朱雀仿宋",
+    ps_name="YinshuiZhuqueFang",
+    upstream="Zhuque Fangsong (technical preview)",
+    upstream_zh="朱雀仿宋（预览测试版）",
+    upstream_version="0.212",
+    upstream_author="TrionesType",
+    reserved=(),
+)
+
+# Every source is pinned to a tag or a release and checked against its SHA-256.
+SOURCE_HAN_SERIF = "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/"
+SOURCE_HAN_SANS = "https://github.com/adobe-fonts/source-han-sans/raw/2.005R/SubsetOTF/CN/"
+WENKAI_GB_LITE = "https://github.com/lxgw/LxgwWenkaiGB-Lite/releases/download/v1.530/"
+ZHUQUE_FANGSONG = "https://github.com/TrionesType/zhuque/releases/download/v0.212/"
 FONTS = (
-    Font(SONG, "Regular", "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d"),
-    Font(SONG, "Bold", "4ee555ae58b3d22f6a95c2c494f2c36b7cccfc1d2224635f6461a03756f0e3c1"),
-    Font(HEI, "Regular", "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4"),
-    Font(HEI, "Bold", "62383707c086a32f3afd5e293f34c7eff64c7fea31f579fdc6cbe34d920519a6"),
+    Font(
+        SONG,
+        "Regular",
+        SOURCE_HAN_SERIF + "SourceHanSerifCN-Regular.otf",
+        "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d",
+    ),
+    Font(
+        SONG,
+        "Bold",
+        SOURCE_HAN_SERIF + "SourceHanSerifCN-Bold.otf",
+        "4ee555ae58b3d22f6a95c2c494f2c36b7cccfc1d2224635f6461a03756f0e3c1",
+    ),
+    Font(
+        HEI,
+        "Regular",
+        SOURCE_HAN_SANS + "SourceHanSansCN-Regular.otf",
+        "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4",
+    ),
+    Font(
+        HEI,
+        "Bold",
+        SOURCE_HAN_SANS + "SourceHanSansCN-Bold.otf",
+        "62383707c086a32f3afd5e293f34c7eff64c7fea31f579fdc6cbe34d920519a6",
+    ),
+    Font(
+        WENKAI,
+        "Regular",
+        WENKAI_GB_LITE + "LXGWWenKaiGBLite-Regular.ttf",
+        "8a07213b51a7c5a61d7ce192728f21483cdbbcb9c74cedf461c57ab35a762d45",
+    ),
+    Font(
+        ZHUQUE,
+        "Regular",
+        ZHUQUE_FANGSONG + "ZhuqueFangsong-v0.212.zip",
+        "bb8b661a7643d2296a72d9d10530a00949419c4e527fb61783f73c2ba1a8c062",
+        member="ZhuqueFangsong-Regular.ttf",
+    ),
 )
 
 
@@ -160,11 +229,11 @@ def sha256_of(path: Path) -> str:
 
 
 def fetch(font: Font, cache: Path) -> Path:
-    """Return the path of the source OTF, downloading it if it is not cached."""
-    path = cache / font.source_name
-    if not path.exists() or sha256_of(path) != font.sha256:
+    """Return the path of the source font, downloading it if it is not cached."""
+    download = cache / font.download_name
+    if not download.exists() or sha256_of(download) != font.sha256:
         cache.mkdir(parents=True, exist_ok=True)
-        partial = path.with_name(path.name + ".part")
+        partial = download.with_name(download.name + ".part")
         request = urllib.request.Request(font.url, headers={"User-Agent": "yinshui-build"})
         for attempt in range(1, 4):
             try:
@@ -175,11 +244,16 @@ def fetch(font: Font, cache: Path) -> Path:
                 if attempt == 3:
                     raise BuildError(f"cannot download {font.url}: {error}") from error
                 time.sleep(5 * attempt)
-        partial.replace(path)
-    actual = sha256_of(path)
+        partial.replace(download)
+    actual = sha256_of(download)
     if actual != font.sha256:
-        raise BuildError(f"{path}: SHA-256 is {actual}, expected {font.sha256}")
-    return path
+        raise BuildError(f"{download}: SHA-256 is {actual}, expected {font.sha256}")
+    if not font.member:
+        return download
+    source = cache / font.member
+    with zipfile.ZipFile(download) as archive:
+        source.write_bytes(archive.read(font.member))
+    return source
 
 
 def convert_outlines(font: TTFont) -> None:
@@ -200,7 +274,7 @@ def convert_outlines(font: TTFont) -> None:
         glyph.recalcBounds(glyf)
         glyf.glyphs[name] = glyph
 
-    for tag in DROPPED_TABLES:
+    for tag in CFF_ONLY_TABLES:
         del font[tag]
     font["glyf"] = glyf
     font["loca"] = newTable("loca")
@@ -238,23 +312,28 @@ def convert_outlines(font: TTFont) -> None:
     font["maxp"] = maxp
 
 
-def rename(font: TTFont, spec: Font) -> None:
+def rename(font: TTFont, spec: Font, converted: bool) -> None:
     """Rewrite the names and the other fields that identify the font."""
     fam = spec.family
+    change = (
+        "the outlines are converted to TrueType outlines and the font is renamed"
+        if converted
+        else "the font is renamed and the glyphs are unchanged"
+    )
     description = (
         f"{fam.name} {spec.style} is a Modified Version of {fam.upstream} {spec.style} "
-        f"{fam.upstream_version} by Adobe: the outlines are converted to TrueType outlines and "
-        f"the font is renamed. Built by {MANUFACTURER} ({PROJECT_URL}). "
-        "Credits of the original font: "
+        f"{fam.upstream_version} by {fam.upstream_author}: {change}. "
+        f"Built by {MANUFACTURER} ({PROJECT_URL})."
     )
+    has_description = False
     for record in font["name"].names:
         if (record.platformID, record.platEncID) != (3, 1) or record.langID not in (0x0409, 0x0804):
             raise BuildError(f"{spec.source_name}: unexpected name record {record!r}")
         text = record.toUnicode()
         name_id = record.nameID
-        if name_id in KEPT_NAME_IDS:
+        if name_id in KEPT_NAME_IDS or name_id >= 256:
             continue
-        if name_id in (1, 4):  # family name, full name
+        if name_id in FAMILY_NAME_IDS:
             text = text.replace(fam.upstream, fam.name).replace(fam.upstream_zh, fam.name_zh)
         elif name_id == 3:  # unique identifier
             text = f"{VERSION};{spec.ps_name}"
@@ -265,12 +344,15 @@ def rename(font: TTFont, spec: Font) -> None:
         elif name_id == 8:  # manufacturer
             text = MANUFACTURER
         elif name_id == 10:  # description
-            text = description + text
+            text = f"{description} Credits of the original font: {text}"
+            has_description = True
         elif name_id == 11:  # vendor URL
             text = PROJECT_URL
         else:
             raise BuildError(f"{spec.source_name}: unexpected name ID {name_id}")
         record.string = text
+    if not has_description:
+        font["name"].setName(description, 10, 3, 1, 0x0409)
 
     font["OS/2"].achVendID = VENDOR_ID
     font["head"].fontRevision = float(VERSION)
@@ -280,9 +362,28 @@ def convert(spec: Font, source: Path, target: Path) -> None:
     # The timestamps of the source font are kept, so that building the same
     # revision of this script twice gives identical files.
     font = TTFont(source, recalcTimestamp=False)
-    convert_outlines(font)
-    rename(font, spec)
-    font.save(target)
+    if "CFF " in font:
+        convert_outlines(font)
+        rename(font, spec, converted=True)
+        if SIGNATURE_TABLE in font:
+            del font[SIGNATURE_TABLE]
+        font.save(target)
+        return
+
+    # The source font already has TrueType outlines. Only the tables that
+    # identify the font are compiled again; all other tables are copied
+    # byte for byte, so bounding boxes must not be recalculated.
+    font.recalcBBoxes = False
+    rename(font, spec, converted=False)
+    patched = {tag: font.getTableData(tag) for tag in PATCHED_TABLES}
+    result = TTFont(source, recalcBBoxes=False, recalcTimestamp=False)
+    for tag, data in patched.items():
+        table = DefaultTable(tag)
+        table.data = data
+        result[tag] = table
+    if SIGNATURE_TABLE in result:
+        del result[SIGNATURE_TABLE]
+    result.save(target)
 
 
 def table_fields(table) -> dict:
@@ -321,61 +422,58 @@ def outline_stats(glyph_set, name: str):
     return contours, bounds_pen.bounds, abs(area_pen.value)
 
 
-def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], dict]:
-    """Compare a converted font with its source font.
-
-    Returns the list of failed checks and a few figures for the build report.
-    """
-    errors: list[str] = []
-
-    def check(condition: bool, message: str) -> None:
-        if not condition:
-            errors.append(message)
-
-    src = TTFont(source)
-    out = TTFont(target)
-
-    # Container and table set.
+def verify_identity(spec: Font, src: TTFont, out: TTFont, check) -> None:
+    """Check the names and the other fields that identify the font."""
+    fam = spec.family
     check(out.sfntVersion == TRUETYPE_SFNT_VERSION, "not a TrueType-flavored font")
-    expected_tables = (set(src.keys()) - set(DROPPED_TABLES)) | {"glyf", "loca"}
+    check(f"{out['head'].fontRevision:.3f}" == VERSION, "head.fontRevision is not the Yinshui version")
+    check(out["OS/2"].achVendID == VENDOR_ID, "OS/2.achVendID is not set")
+
+    src_names = {(r.nameID, r.langID): r.toUnicode() for r in src["name"].names}
+    out_names = {(r.nameID, r.langID): r.toUnicode() for r in out["name"].names}
+    check(set(src_names) <= set(out_names), "a name record was lost")
+    check(set(out_names) - set(src_names) <= {(10, 0x0409)}, "an unexpected name record was added")
+    for key, text in out_names.items():
+        name_id = key[0]
+        if name_id in KEPT_NAME_IDS or name_id >= 256:
+            check(text == src_names.get(key), f"name ID {name_id} changed")
+        if name_id in FONT_NAME_IDS:
+            lowered = text.lower()
+            forbidden = (*fam.reserved, fam.upstream.lower(), fam.upstream_zh.lower())
+            check(
+                not any(word in lowered for word in forbidden),
+                f"name ID {name_id} contains a name of the source font: {text!r}",
+            )
+    check(out["name"].getDebugName(6) == spec.ps_name, "PostScript name is wrong")
+    check(out["name"].getDebugName(1) == fam.name, "family name is wrong")
+    check(fam.name in (out["name"].getDebugName(10) or ""), "description does not name the font")
+
+
+def verify_fields(src: TTFont, out: TTFont, tags, skipped: dict, check) -> None:
+    """Check that the fields of rewritten tables keep their values."""
+    for tag in tags:
+        a, b = table_fields(src[tag]), table_fields(out[tag])
+        for key in sorted(set(a) | set(b)):
+            if key not in skipped.get(tag, ()):
+                check(a.get(key) == b.get(key), f"{tag}.{key}: {a.get(key)!r} became {b.get(key)!r}")
+
+
+def verify_converted(src: TTFont, out: TTFont, check) -> str:
+    """Compare a font with converted outlines with its source font."""
+    expected_tables = (set(src.keys()) - set(CFF_ONLY_TABLES) - {SIGNATURE_TABLE}) | {"glyf", "loca"}
     check(set(out.keys()) == expected_tables, f"table set is {sorted(out.keys())}")
     for tag in UNTOUCHED_TABLES:
         check(src.reader[tag] == out.reader[tag], f"table {tag} differs from the source font")
-
     # cmap is recompiled when the font is saved, so it is compared by content.
     check(cmap_by_glyph_id(src) == cmap_by_glyph_id(out), "cmap differs from the source font")
 
-    # Tables that are rewritten but must keep their values. The extents in
-    # vhea are derived from the top side bearings, which are recomputed.
+    # The extents in vhea are derived from the top side bearings, which are recomputed.
     skipped = {
         "head": {"fontRevision", "checkSumAdjustment", "indexToLocFormat"},
         "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent"},
         "OS/2": {"achVendID"},
     }
-    for tag in ("head", "hhea", "vhea", "OS/2", "post"):
-        a, b = table_fields(src[tag]), table_fields(out[tag])
-        for key in sorted(set(a) | set(b)):
-            if key not in skipped.get(tag, ()):
-                check(a.get(key) == b.get(key), f"{tag}.{key}: {a.get(key)!r} became {b.get(key)!r}")
-    check(f"{out['head'].fontRevision:.3f}" == VERSION, "head.fontRevision is not the Yinshui version")
-    check(out["OS/2"].achVendID == VENDOR_ID, "OS/2.achVendID is not set")
-
-    # Names.
-    src_names = {(r.nameID, r.langID): r.toUnicode() for r in src["name"].names}
-    out_names = {(r.nameID, r.langID): r.toUnicode() for r in out["name"].names}
-    check(set(src_names) == set(out_names), "set of name records changed")
-    for key, text in out_names.items():
-        name_id = key[0]
-        if name_id in KEPT_NAME_IDS:
-            check(text == src_names.get(key), f"name ID {name_id} changed")
-        if name_id in FONT_NAME_IDS:
-            lowered = text.lower()
-            check(
-                not any(word in lowered for word in RESERVED_WORDS),
-                f"name ID {name_id} contains a reserved font name: {text!r}",
-            )
-    check(out["name"].getDebugName(6) == spec.ps_name, "PostScript name is wrong")
-    check(out["name"].getDebugName(1) == spec.family.name, "family name is wrong")
+    verify_fields(src, out, ("head", "hhea", "vhea", "OS/2", "post"), skipped, check)
 
     # Metrics and outlines, glyph by glyph. The converted font has no glyph
     # names, so glyphs are matched by glyph ID.
@@ -386,7 +484,6 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], dict]:
     src_vmtx, out_vmtx = src["vmtx"].metrics, out["vmtx"].metrics
     vorg, glyf = src["VORG"], out["glyf"]
     worst_bounds = worst_area = 0.0
-    points = 0
     for gid, (s, o) in enumerate(zip(src_order, out_order)):
         check(src_hmtx[s][0] == out_hmtx[o][0], f"glyph {gid}: advance width changed")
         check(src_vmtx[s][0] == out_vmtx[o][0], f"glyph {gid}: advance height changed")
@@ -399,7 +496,6 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], dict]:
             check(src_vmtx[s][1] == out_vmtx[o][1], f"glyph {gid}: top side bearing of an empty glyph changed")
             continue
         glyph = glyf[o]
-        points += len(glyph.coordinates)
         check(out_hmtx[o][1] == glyph.xMin, f"glyph {gid}: left side bearing is not xMin")
         origin = vorg.VOriginRecords.get(s, vorg.defaultVertOriginY)
         check(glyph.yMax + out_vmtx[o][1] == origin, f"glyph {gid}: vertical origin moved")
@@ -410,28 +506,53 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], dict]:
         worst_area = max(worst_area, area_diff)
         check(bounds_diff <= MAX_BOUNDS_DIFF, f"glyph {gid}: bounding box moved by {bounds_diff:.2f} units")
         check(area_diff <= MAX_AREA_DIFF, f"glyph {gid}: area changed by {area_diff:.2f} units of mean offset")
-
-    figures = {
-        "glyphs": len(out_order),
-        "points": points,
-        "worst_bounds": worst_bounds,
-        "worst_area": worst_area,
-        "size": target.stat().st_size,
-    }
-    return errors, figures
+    return (
+        f"{len(out_order)} glyphs converted, bounding boxes within {worst_bounds:.2f} units, "
+        f"mean outline offset within {worst_area:.2f} units"
+    )
 
 
-def build_one(job: tuple[Font, Path, Path]) -> tuple[Font, list[str], dict, float]:
+def verify_patched(src: TTFont, out: TTFont, check) -> str:
+    """Compare a font whose outlines are not converted with its source font."""
+    check(set(out.keys()) == set(src.keys()) - {SIGNATURE_TABLE}, f"table set is {sorted(out.keys())}")
+    copied = sorted(set(out.keys()) - set(PATCHED_TABLES) - {"GlyphOrder"})
+    for tag in copied:
+        check(src.reader[tag] == out.reader[tag], f"table {tag} differs from the source font")
+    skipped = {"head": {"fontRevision", "checkSumAdjustment"}, "OS/2": {"achVendID"}}
+    verify_fields(src, out, ("head", "OS/2"), skipped, check)
+    return f"{out['maxp'].numGlyphs} glyphs, {len(copied)} tables copied unchanged"
+
+
+def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], str]:
+    """Compare a Yinshui font with its source font.
+
+    Returns the list of failed checks and a summary for the build report.
+    """
+    errors: list[str] = []
+
+    def check(condition: bool, message: str) -> None:
+        if not condition:
+            errors.append(message)
+
+    src = TTFont(source)
+    out = TTFont(target)
+    verify_identity(spec, src, out, check)
+    summary = verify_converted(src, out, check) if "CFF " in src else verify_patched(src, out, check)
+    return errors, summary
+
+
+def build_one(job: tuple[Font, Path, Path]) -> tuple[Font, list[str], str, float]:
     spec, source, out_dir = job
     started = time.monotonic()
     partial = out_dir / (spec.file_name + ".part")
     convert(spec, source, partial)
-    errors, figures = verify(spec, source, partial)
+    errors, summary = verify(spec, source, partial)
+    summary = f"{partial.stat().st_size / 1e6:.1f} MB, {summary}"
     if errors:
         partial.unlink()
     else:
         partial.replace(out_dir / spec.file_name)
-    return spec, errors, figures, time.monotonic() - started
+    return spec, errors, summary, time.monotonic() - started
 
 
 def main() -> int:
@@ -451,12 +572,8 @@ def main() -> int:
     failed = False
     built: list[str] = []
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for spec, errors, figures, seconds in pool.map(build_one, jobs):
-            print(
-                f"{spec.file_name}: {figures['glyphs']} glyphs, {figures['points']} points, "
-                f"{figures['size'] / 1e6:.1f} MB, bounding boxes within {figures['worst_bounds']:.2f} units, "
-                f"mean outline offset within {figures['worst_area']:.2f} units, {seconds:.0f} s"
-            )
+        for spec, errors, summary, seconds in pool.map(build_one, jobs):
+            print(f"{spec.file_name}: {summary}, {seconds:.0f} s")
             if errors:
                 failed = True
                 for message in errors[:20]:

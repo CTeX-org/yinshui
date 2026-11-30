@@ -12,6 +12,23 @@ Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font
 Name 'Source'. Source is a trademark of Adobe in the United States
 and/or other countries.
 
+Yinshui WenKai is a Modified Version of LXGW WenKai GB Lite. The
+copyright notice of LXGW WenKai GB Lite is:
+
+Copyright 2024-2026 LXGW (https://github.com/lxgw/LxgwWenKaiGB-Lite), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'. [ADDITIONAL PERMISSION] The Reserved Font Names '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW' may continue to be used in Modified Versions recompiled from the Original Version, without modifications to the font source code; or in Modified Versions subsetted or converted to other formats (e.g., WOFF/WOFF2) solely for web font delivery, provided such Modified Versions are not made available as installable desktop fonts (e.g., on mainstream platforms like Google Fonts, or third-party non-commercial platforms recognized by the author @lxgw; other web font platforms please contact the author @lxgw for confirmation).
+Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
+
+Yinshui ZhuqueFang is a Modified Version of Zhuque Fangsong. The
+copyright notice of Zhuque Fangsong is:
+
+Copyright (c) 2023, Zhejiang JadeFoci Techonology Co. LTD
+(https://www.jadefoci.com/)
+
+The Latin letters and symbols of Zhuque Fangsong are taken from
+Alegreya. The copyright notice of Alegreya is:
+
+Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.
 
