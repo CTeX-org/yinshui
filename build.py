@@ -14,9 +14,9 @@
 # limitations under the License.
 """Build the Yinshui fonts.
 
-Yinshui Song and Yinshui Hei are official static Simplified Chinese subset
-OTFs of Source Han Serif and Source Han Sans whose CFF outlines are converted
-to TrueType outlines. Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB
+Yinshui Song and Yinshui Hei are the official static Simplified Chinese OTFs
+of Source Han Serif and Source Han Sans, which hold the glyphs of all regions,
+with their CFF outlines converted to TrueType outlines. Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB
 Lite and Zhuque Fangsong, which already have TrueType outlines; their CJK
 glyphs are moved up and their ideographs and kana are slightly enlarged, so
 that they sit at the same height as the glyphs of Yinshui Song and come closer
@@ -195,8 +195,8 @@ SONG = Family(
     name="Yinshui Song",
     name_zh="饮水宋体",
     ps_name="YinshuiSong",
-    upstream="Source Han Serif CN",
-    upstream_zh="思源宋体 CN",
+    upstream="Source Han Serif SC",
+    upstream_zh="思源宋体",
     upstream_version="2.003",
     upstream_author="Adobe",
     reserved=("source", "思源"),
@@ -205,8 +205,8 @@ HEI = Family(
     name="Yinshui Hei",
     name_zh="饮水黑体",
     ps_name="YinshuiHei",
-    upstream="Source Han Sans CN",
-    upstream_zh="思源黑体 CN",
+    upstream="Source Han Sans SC",
+    upstream_zh="思源黑体",
     upstream_version="2.005",
     upstream_author="Adobe",
     reserved=("source", "思源"),
@@ -235,34 +235,34 @@ ZHUQUE = Family(
 )
 
 # Every source is pinned to a tag or a release and checked against its SHA-256.
-SOURCE_HAN_SERIF = "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/SubsetOTF/CN/"
-SOURCE_HAN_SANS = "https://github.com/adobe-fonts/source-han-sans/raw/2.005R/SubsetOTF/CN/"
+SOURCE_HAN_SERIF = "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/OTF/SimplifiedChinese/"
+SOURCE_HAN_SANS = "https://github.com/adobe-fonts/source-han-sans/raw/2.005R/OTF/SimplifiedChinese/"
 WENKAI_GB_LITE = "https://github.com/lxgw/LxgwWenkaiGB-Lite/releases/download/v1.530/"
 ZHUQUE_FANGSONG = "https://github.com/TrionesType/zhuque/releases/download/v0.212/"
 FONTS = (
     Font(
         SONG,
         "Regular",
-        SOURCE_HAN_SERIF + "SourceHanSerifCN-Regular.otf",
-        "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d",
+        SOURCE_HAN_SERIF + "SourceHanSerifSC-Regular.otf",
+        "78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117",
     ),
     Font(
         SONG,
         "Bold",
-        SOURCE_HAN_SERIF + "SourceHanSerifCN-Bold.otf",
-        "4ee555ae58b3d22f6a95c2c494f2c36b7cccfc1d2224635f6461a03756f0e3c1",
+        SOURCE_HAN_SERIF + "SourceHanSerifSC-Bold.otf",
+        "706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe",
     ),
     Font(
         HEI,
         "Regular",
-        SOURCE_HAN_SANS + "SourceHanSansCN-Regular.otf",
-        "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4",
+        SOURCE_HAN_SANS + "SourceHanSansSC-Regular.otf",
+        "f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256",
     ),
     Font(
         HEI,
         "Bold",
-        SOURCE_HAN_SANS + "SourceHanSansCN-Bold.otf",
-        "62383707c086a32f3afd5e293f34c7eff64c7fea31f579fdc6cbe34d920519a6",
+        SOURCE_HAN_SANS + "SourceHanSansSC-Bold.otf",
+        "df2b90f5bcc6d01dfc964cec5f6d535d6b6aebd26ed7fd79a9c1b3f2112fcb6b",
     ),
     Font(
         WENKAI,

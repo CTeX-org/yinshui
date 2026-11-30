@@ -10,12 +10,12 @@ Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshu
 
 | 字体 | 文件 | 底本 |
 |---|---|---|
-| 饮水宋体（Yinshui Song） | `YinshuiSong-Regular.ttf`、`YinshuiSong-Bold.ttf` | 思源宋体 CN 2.003（Source Han Serif CN）的 Regular、Bold |
-| 饮水黑体（Yinshui Hei） | `YinshuiHei-Regular.ttf`、`YinshuiHei-Bold.ttf` | 思源黑体 CN 2.005（Source Han Sans CN）的 Regular、Bold |
+| 饮水宋体（Yinshui Song） | `YinshuiSong-Regular.ttf`、`YinshuiSong-Bold.ttf` | 思源宋体 2.003（Source Han Serif SC）的 Regular、Bold |
+| 饮水黑体（Yinshui Hei） | `YinshuiHei-Regular.ttf`、`YinshuiHei-Bold.ttf` | 思源黑体 2.005（Source Han Sans SC）的 Regular、Bold |
 | 饮水文楷（Yinshui WenKai） | `YinshuiWenKai-Regular.ttf` | 霞鹜文楷 GB 轻便版 1.530（LXGW WenKai GB Lite）的 Regular |
 | 饮水朱雀仿宋（Yinshui ZhuqueFang） | `YinshuiZhuqueFang-Regular.ttf` | 朱雀仿宋 0.212（Zhuque Fangsong）的 Regular |
 
-思源的底本是 Adobe 官方发布的静态简体子集 OTF（`SubsetOTF/CN`）。朱雀仿宋 0.212 是上游的预发布版。
+思源的底本是 Adobe 官方发布的静态简体中文版 OTF（`OTF/SimplifiedChinese`）。它是全量版，不是分区子集：文件里包含日本、韩国、大陆、台湾、香港五个地区的全部字形，共 65535 个，默认显示大陆的写法，其他地区的写法可以通过 OpenType 的语言标记（`locl` 特性）选用。朱雀仿宋 0.212 是上游的预发布版。
 
 ## 与底本的差别
 
