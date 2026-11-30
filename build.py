@@ -20,13 +20,16 @@ with their CFF outlines converted to TrueType outlines. Yinshui WenKai and Yinsh
 Lite and Zhuque Fangsong, which already have TrueType outlines; their CJK
 glyphs are moved up and their ideographs and kana are slightly enlarged, so
 that they sit at the same height as the glyphs of Yinshui Song and come closer
-to them in size. All fonts are renamed. Every result is checked against its
-source font and is written to the output directory only if all checks pass.
+to them in size. A few changes make the em dash and the ellipsis come out the
+same under every TeX engine. All fonts are renamed. Every result is checked
+against its source font and is written to the output directory only if all
+checks pass.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import io
 import os
@@ -56,7 +59,7 @@ from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 # Version of the Yinshui fonts, written to the name table and to head.fontRevision.
-VERSION = "0.120"
+VERSION = "0.130"
 
 # Maximum distance, in font units, between a cubic curve of the source font and
 # the quadratic spline that replaces it. Coordinates are rounded to integers
@@ -75,10 +78,13 @@ TRUETYPE_SFNT_VERSION = "\x00\x01\x00\x00"
 CFF_ONLY_TABLES = ("CFF ", "VORG")
 # The digital signature does not cover the modified font.
 SIGNATURE_TABLE = "DSIG"
-# Tables of a converted font that must be byte-for-byte identical to the source font.
-UNTOUCHED_TABLES = ("BASE", "GDEF", "GPOS", "GSUB")
-# The tables that change in a font whose glyphs are adjusted.
-ADJUSTED_TABLES = ("glyf", "loca", "hmtx", "vmtx", "head", "hhea", "vhea", "maxp", "name", "OS/2")
+# Tables of a converted font that must be byte-for-byte identical to the source
+# font. GSUB joins them unless a glyph is added for the punctuation.
+UNTOUCHED_TABLES = ("BASE", "GDEF", "GPOS")
+# The tables that change in a font whose glyphs are adjusted; cmap and GSUB
+# change only if a glyph is added for the punctuation.
+ADJUSTED_TABLES = ("glyf", "loca", "hmtx", "vmtx", "head", "hhea", "vhea", "maxp", "name", "OS/2", "post")
+PUNCTUATION_TABLES = ("cmap", "GSUB")
 
 # Name IDs whose text is kept as it is: copyright, subfamily, trademark,
 # designer, designer URL, license description, license URL, typographic
@@ -147,6 +153,16 @@ SCALED_RANGES = (
 )
 
 
+# Punctuation. Engines that do not apply OpenType features (pdfTeX, dvipdfmx
+# with TFM-based fonts, upTeX) show the glyph that cmap gives, so cmap has to
+# give the form that suits Chinese text.
+EM_DASH, HORIZONTAL_BAR, ELLIPSIS, MIDLINE_ELLIPSIS = 0x2014, 0x2015, 0x2026, 0x22EF
+# A glyph added for the punctuation takes part in these features only.
+VERTICAL_FEATURES = ("vert", "vrt2")
+# A font cannot have more glyphs than this.
+MAX_GLYPHS = 0xFFFF
+
+
 @dataclass(frozen=True)
 class Adjustment:
     shift: int  # units by which the CJK glyphs are moved up
@@ -164,6 +180,9 @@ class Family:
     upstream_author: str
     reserved: tuple[str, ...]  # Reserved Font Names of the source font, in lower case
     adjustment: Adjustment | None = None  # for source fonts that already have TrueType outlines
+    # The em dash of the source font is a proportional Latin one that sits low;
+    # U+2014 gets a full-width bar at the height of U+2015 instead.
+    full_width_dash: bool = False
 
 
 @dataclass(frozen=True)
@@ -200,6 +219,7 @@ SONG = Family(
     upstream_version="2.003",
     upstream_author="Adobe",
     reserved=("source", "思源"),
+    full_width_dash=True,
 )
 HEI = Family(
     name="Yinshui Hei",
@@ -210,6 +230,7 @@ HEI = Family(
     upstream_version="2.005",
     upstream_author="Adobe",
     reserved=("source", "思源"),
+    full_width_dash=True,
 )
 WENKAI = Family(
     name="Yinshui WenKai",
@@ -376,19 +397,13 @@ def convert_outlines(font: TTFont) -> None:
     font["maxp"] = maxp
 
 
-def rename(font: TTFont, spec: Font) -> None:
+def rename(font: TTFont, spec: Font, changes: list[str]) -> None:
     """Rewrite the names and the other fields that identify the font."""
     fam = spec.family
-    if fam.adjustment is None:
-        change = "the outlines are converted to TrueType outlines and the font is renamed"
-    else:
-        change = (
-            f"the CJK glyphs are moved up by {fam.adjustment.shift} units, the ideographs and kana "
-            f"are scaled by {fam.adjustment.scale:g}, and the font is renamed"
-        )
+    changes = [*changes, "the font is renamed"]
     description = (
         f"{fam.name} {spec.style} is a Modified Version of {fam.upstream} {spec.style} "
-        f"{fam.upstream_version} by {fam.upstream_author}: {change}. "
+        f"{fam.upstream_version} by {fam.upstream_author}: {', '.join(changes[:-1])}, and {changes[-1]}. "
         f"Built by {MANUFACTURER} ({PROJECT_URL})."
     )
     has_description = False
@@ -572,23 +587,183 @@ def adjust_glyphs(font: TTFont, classes: dict[str, str], adjustment: Adjustment)
             vmtx[name] = (vmtx[name][0], vmtx[name][1] + old_y_max[name] - glyph.yMax)
 
 
+def encoded_glyphs(font: TTFont) -> set[str]:
+    """Return the glyphs that have a code point or a variation sequence."""
+    names = set()
+    for table in font["cmap"].tables:
+        if table.format == 14:
+            names.update(name for uvs in table.uvsDict.values() for _, name in uvs if name is not None)
+        else:
+            names.update(table.cmap.values())
+    return names
+
+
+def layout_glyphs(font: TTFont) -> set[str]:
+    """Return the glyphs that GSUB, GPOS, GDEF or BASE mention.
+
+    Every string in these tables that is a glyph name counts, so a feature tag
+    that happens to be a glyph name makes that glyph count as mentioned.
+    """
+    glyphs = set(font.getGlyphOrder())
+    found, seen = set(), set()
+    stack = []
+    for tag in ("GSUB", "GPOS", "GDEF", "BASE"):
+        if tag in font:
+            font[tag].ensureDecompiled(recurse=True)
+            stack.append(font[tag].table)
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if item in glyphs:
+                found.add(item)
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+        elif hasattr(item, "__dict__") and id(item) not in seen:
+            seen.add(id(item))
+            stack.extend(vars(item).values())
+    return found
+
+
+def add_glyph(font: TTFont, free: list[str] | None, glyph: Glyph, like: str) -> str:
+    """Add a glyph with the advances and the vertical origin of the glyph `like`.
+
+    The glyph is stored in the first of the `free` glyphs if the font is full
+    (free is not None), and appended to the font otherwise. Returns its name.
+    """
+    glyf = font["glyf"]
+    hmtx = font["hmtx"].metrics
+    if free is None:
+        name = f"yinshui{len(font.getGlyphOrder()):05d}"
+        if name in glyf.glyphs:
+            raise BuildError(f"glyph name {name} is taken")
+    elif free:
+        name = free.pop(0)
+    else:
+        raise BuildError("the font is full and has no free glyph")
+    glyf[name] = glyph  # extends the glyph order of the font if the name is new
+    glyph.recalcBounds(glyf)
+    hmtx[name] = (hmtx[like][0], glyph.xMin)
+    if "vmtx" in font:
+        vmtx = font["vmtx"].metrics
+        origin = glyf[like].yMax + vmtx[like][1]
+        vmtx[name] = (vmtx[like][0], origin - glyph.yMax)
+    return name
+
+
+def fix_punctuation(font: TTFont, reference: TTFont, spec: Font) -> list[str]:
+    """Give the em dash and the midline ellipsis glyphs of their own where needed.
+
+    Returns the changes made, as phrases for the description of the font.
+    """
+    cmap = font.getBestCmap()
+    glyf = font["glyf"]
+    free = None
+    if len(font.getGlyphOrder()) == MAX_GLYPHS:
+        # Glyphs that are empty, have no width, no code point and are not
+        # mentioned in any layout table can be given a new outline.
+        used = encoded_glyphs(reference) | layout_glyphs(reference)
+        hmtx = font["hmtx"].metrics
+        free = [
+            name
+            for name in font.getGlyphOrder()[1:]
+            if name not in used and glyf[name].numberOfContours == 0 and hmtx[name][0] == 0
+        ]
+    added = []  # (new glyph, glyph whose vertical forms it shares)
+    changes = []
+
+    if spec.family.full_width_dash:
+        # A rectangle as tall as U+2015, which is the dash the source font uses
+        # for Chinese, and exactly as wide as its cell, so that two dashes in
+        # a row join.
+        bar = cmap[HORIZONTAL_BAR]
+        if glyf[bar].numberOfContours != 1 or len(glyf[bar].coordinates) != 4:
+            raise BuildError("U+2015 is not a plain bar")
+        if font["hmtx"].metrics[bar][0] != UNITS_PER_EM:
+            raise BuildError("U+2015 is not one em wide")
+        left, right = 0, UNITS_PER_EM
+        bottom, top = glyf[bar].yMin, glyf[bar].yMax
+        pen = TTGlyphPen(None)
+        pen.moveTo((left, bottom))
+        pen.lineTo((left, top))
+        pen.lineTo((right, top))
+        pen.lineTo((right, bottom))
+        pen.closePath()
+        added.append((EM_DASH, add_glyph(font, free, pen.glyph(), bar), bar))
+        changes.append("the em dash (U+2014) is a full-width bar")
+
+    if MIDLINE_ELLIPSIS in cmap and cmap[MIDLINE_ELLIPSIS] == cmap[ELLIPSIS]:
+        # While the two characters share a glyph, text copied from a PDF can
+        # come out as U+22EF where U+2026 was typed.
+        ellipsis = cmap[ELLIPSIS]
+        added.append((MIDLINE_ELLIPSIS, add_glyph(font, free, copy.deepcopy(glyf[ellipsis]), ellipsis), ellipsis))
+        changes.append("the midline ellipsis (U+22EF) has a glyph of its own")
+
+    if not added:
+        return changes
+    for code, name, _ in added:
+        for table in font["cmap"].tables:
+            if table.format != 14 and code in table.cmap:
+                table.cmap[code] = name
+    # The new glyphs are in no layout table, so no feature replaces them, and
+    # every engine shows them as they are. Vertical text is the exception: there
+    # they are replaced by the same vertical forms as the glyphs they stand for.
+    gsub = font["GSUB"].table
+    vertical = {
+        index
+        for record in gsub.FeatureList.FeatureRecord
+        if record.FeatureTag in VERTICAL_FEATURES
+        for index in record.Feature.LookupListIndex
+    }
+    for _, name, like in added:
+        count = 0
+        for index in sorted(vertical):
+            for subtable in gsub.LookupList.Lookup[index].SubTable:
+                subtable = getattr(subtable, "ExtSubTable", subtable)
+                if isinstance(subtable, otTables.SingleSubst) and like in subtable.mapping:
+                    subtable.mapping[name] = subtable.mapping[like]
+                    count += 1
+        if not count:
+            raise BuildError(f"glyph {like} has no vertical form")
+    return changes
+
+
 def convert(spec: Font, source: Path, target: Path) -> None:
     # The timestamps of the source font are kept, so that building the same
     # revision of this script twice gives identical files.
     font = TTFont(source, recalcTimestamp=False)
-    if "CFF " in font:
+    # A second copy of the source font, for reading only: loading a table in
+    # `font` means that it is compiled again when the font is saved.
+    reference = TTFont(source)
+    adjustment = spec.family.adjustment
+    converted = "CFF " in font
+    if converted:
         convert_outlines(font)
-        rename(font, spec)
+        changes = ["the outlines are converted to TrueType outlines"]
+    elif adjustment is not None:
+        adjust_glyphs(font, glyph_classes(reference), adjustment)
+        # Without glyph names in the post table. pdfTeX goes through the names
+        # for every font it embeds, which takes seconds for a font of this size.
+        post = font["post"]
+        post.formatType = 3.0
+        post.extraNames = []
+        post.mapping = {}
+        changes = [
+            f"the CJK glyphs are moved up by {adjustment.shift} units",
+            f"the ideographs and kana are scaled by {adjustment.scale:g}",
+        ]
+    else:
+        raise BuildError(f"{spec.source_name}: no adjustment is defined for this TrueType font")
+    punctuation = fix_punctuation(font, reference, spec)
+    rename(font, spec, changes + punctuation)
+    if converted:
         if SIGNATURE_TABLE in font:
             del font[SIGNATURE_TABLE]
         font.save(target)
         return
-    if spec.family.adjustment is None:
-        raise BuildError(f"{spec.source_name}: no adjustment is defined for this TrueType font")
 
-    # The glyph classes are read from a second copy of the source font.
-    adjust_glyphs(font, glyph_classes(TTFont(source)), spec.family.adjustment)
-    rename(font, spec)
     # Saving a font compiles every table that has been loaded, and compiling
     # OS/2 loads cmap. To keep all other tables byte for byte, the changed
     # tables are compiled in memory and carried over, as raw data, to a fresh
@@ -598,7 +773,7 @@ def convert(spec: Font, source: Path, target: Path) -> None:
     scratch.seek(0)
     compiled = TTFont(scratch)
     result = TTFont(source, recalcBBoxes=False, recalcTimestamp=False)
-    for tag in ADJUSTED_TABLES:
+    for tag in ADJUSTED_TABLES + (PUNCTUATION_TABLES if punctuation else ()):
         if tag in compiled:
             table = DefaultTable(tag)
             table.data = compiled.reader[tag]
@@ -680,19 +855,118 @@ def verify_fields(src: TTFont, out: TTFont, tags, skipped: dict, check) -> None:
                 check(a.get(key) == b.get(key), f"{tag}.{key}: {a.get(key)!r} became {b.get(key)!r}")
 
 
-def verify_converted(src: TTFont, out: TTFont, check) -> str:
+def verify_punctuation(spec: Font, source: Path, target: Path, check) -> set[int]:
+    """Check the glyphs added for the em dash and the midline ellipsis.
+
+    Also checks that cmap and GSUB are otherwise those of the source font.
+    Returns the glyph IDs of the added glyphs.
+    """
+    src, out = TTFont(source), TTFont(target)
+    src_cmap = {code: src.getGlyphID(name) for code, name in src.getBestCmap().items()}
+    out_cmap = {code: out.getGlyphID(name) for code, name in out.getBestCmap().items()}
+    moved = [EM_DASH] if spec.family.full_width_dash else []
+    if src_cmap.get(MIDLINE_ELLIPSIS) == src_cmap[ELLIPSIS]:
+        moved.append(MIDLINE_ELLIPSIS)
+    added = {out_cmap[code] for code in moved}
+    check(len(added) == len(moved), "the em dash and the midline ellipsis share a glyph")
+    check(out_cmap[ELLIPSIS] != out_cmap.get(MIDLINE_ELLIPSIS), "U+2026 and U+22EF share a glyph")
+
+    # cmap: only the moved characters point elsewhere, and the same in every subtable.
+    src_tables, out_tables = cmap_by_glyph_id(src), cmap_by_glyph_id(out)
+    check([key for key, _ in src_tables] == [key for key, _ in out_tables], "set of cmap subtables changed")
+    for (key, before), (_, after) in zip(src_tables, out_tables):
+        if key[2] != 14:
+            before = {code: out_cmap[code] if code in moved else gid for code, gid in before.items()}
+        check(before == after, f"cmap subtable {key} is not the expected one")
+
+    # The added glyphs take the place of free glyphs if the font is full, and follow the other glyphs otherwise.
+    count = src["maxp"].numGlyphs
+    src_order, out_order = src.getGlyphOrder(), out.getGlyphOrder()
+    if count == MAX_GLYPHS:
+        check(len(out_order) == count, "number of glyphs changed")
+        if added:
+            used = encoded_glyphs(src) | layout_glyphs(src)
+            glyph_set = src.getGlyphSet()
+            for gid in added:
+                name = src_order[gid]
+                free = name not in used and outline_stats(glyph_set, name)[1] is None
+                check(free and src["hmtx"].metrics[name][0] == 0, f"glyph {gid} is not free in the source font")
+    else:
+        check(sorted(added) == list(range(count, count + len(added))), "the added glyphs do not follow the others")
+        check(len(out_order) == count + len(added), "unexpected number of glyphs")
+
+    glyf, hmtx = out["glyf"], out["hmtx"].metrics
+    vmtx = out["vmtx"].metrics if "vmtx" in out else None
+
+    def same_metrics(name: str, like: str) -> bool:
+        if hmtx[name] != (hmtx[like][0], glyf[name].xMin):
+            return False
+        return vmtx is None or (
+            vmtx[name][0] == vmtx[like][0] and glyf[name].yMax + vmtx[name][1] == glyf[like].yMax + vmtx[like][1]
+        )
+
+    stands_for = {}  # added glyph -> glyph whose vertical forms it shares
+    if EM_DASH in moved:
+        dash, bar = out_order[out_cmap[EM_DASH]], out_order[out_cmap[HORIZONTAL_BAR]]
+        stands_for[dash] = bar
+        left, right, bottom, top = 0, UNITS_PER_EM, glyf[bar].yMin, glyf[bar].yMax
+        corners = {(left, bottom), (left, top), (right, top), (right, bottom)}
+        is_bar = glyf[dash].numberOfContours == 1 and len(glyf[dash].coordinates) == 4
+        check(is_bar and set(glyf[dash].coordinates) == corners, "the em dash is not the expected bar")
+        check(hmtx[bar][0] == UNITS_PER_EM and same_metrics(dash, bar), "the em dash has unexpected metrics")
+    if MIDLINE_ELLIPSIS in moved:
+        midline, ellipsis = out_order[out_cmap[MIDLINE_ELLIPSIS]], out_order[out_cmap[ELLIPSIS]]
+        stands_for[midline] = ellipsis
+        a, b = glyf[midline].getCoordinates(glyf), glyf[ellipsis].getCoordinates(glyf)
+        same_outline = (list(a[0]), list(a[1]), bytes(a[2])) == (list(b[0]), list(b[1]), bytes(b[2]))
+        check(same_outline, "the midline ellipsis is not a copy of the ellipsis")
+        check(same_metrics(midline, ellipsis), "the midline ellipsis has unexpected metrics")
+
+    # GSUB: the added glyphs occur only in the vertical features, with the
+    # vertical forms of the glyphs they stand for. Without these entries the
+    # table must compile to the same data as that of the source font.
+    if not added:
+        check(src.reader["GSUB"] == out.reader["GSUB"], "table GSUB differs from the source font")
+        return added
+    gsub = out["GSUB"].table
+    vertical = {
+        index
+        for record in gsub.FeatureList.FeatureRecord
+        if record.FeatureTag in VERTICAL_FEATURES
+        for index in record.Feature.LookupListIndex
+    }
+    found = set()
+    for index, lookup in enumerate(gsub.LookupList.Lookup):
+        for subtable in lookup.SubTable:
+            subtable = getattr(subtable, "ExtSubTable", subtable)
+            if not isinstance(subtable, otTables.SingleSubst):
+                continue
+            for name, like in stands_for.items():
+                if name in subtable.mapping:
+                    expected = index in vertical and subtable.mapping.get(like) == subtable.mapping[name]
+                    check(expected, f"glyph {out.getGlyphID(name)} has an unexpected substitution")
+                    del subtable.mapping[name]
+                    found.add(name)
+    check(found == set(stands_for), "an added glyph has no vertical form")
+    check(out["GSUB"].compile(out) == src["GSUB"].compile(src), "GSUB differs from the source font")
+    return added
+
+
+def verify_converted(src: TTFont, out: TTFont, added: set[int], check) -> str:
     """Compare a font with converted outlines with its source font."""
     expected_tables = (set(src.keys()) - set(CFF_ONLY_TABLES) - {SIGNATURE_TABLE}) | {"glyf", "loca"}
     check(set(out.keys()) == expected_tables, f"table set is {sorted(out.keys())}")
     for tag in UNTOUCHED_TABLES:
         check(src.reader[tag] == out.reader[tag], f"table {tag} differs from the source font")
-    # cmap is recompiled when the font is saved, so it is compared by content.
-    check(cmap_by_glyph_id(src) == cmap_by_glyph_id(out), "cmap differs from the source font")
 
-    # The extents in vhea are derived from the top side bearings, which are recomputed.
+    # The extents in vhea are derived from the top side bearings, which are
+    # recomputed. The numbers of metrics say how many glyphs at the end of the
+    # font share one advance, which changes if one of them gets an outline; the
+    # advances themselves are compared glyph by glyph below.
     skipped = {
         "head": {"fontRevision", "checkSumAdjustment", "indexToLocFormat"},
-        "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent"},
+        "hhea": {"numberOfHMetrics"},
+        "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent", "numberOfVMetrics"},
         "OS/2": {"achVendID"},
     }
     verify_fields(src, out, ("head", "hhea", "vhea", "OS/2", "post"), skipped, check)
@@ -707,6 +981,8 @@ def verify_converted(src: TTFont, out: TTFont, check) -> str:
     vorg, glyf = src["VORG"], out["glyf"]
     worst_bounds = worst_area = 0.0
     for gid, (s, o) in enumerate(zip(src_order, out_order)):
+        if gid in added:
+            continue
         check(src_hmtx[s][0] == out_hmtx[o][0], f"glyph {gid}: advance width changed")
         check(src_vmtx[s][0] == out_vmtx[o][0], f"glyph {gid}: advance height changed")
         s_contours, s_bounds, s_area = outline_stats(src_glyphs, s)
@@ -752,19 +1028,22 @@ def hanzi_centre(font: TTFont) -> float:
     return sum(heights) / len(heights)
 
 
-def verify_adjusted(spec: Font, src: TTFont, out: TTFont, check) -> str:
+def verify_adjusted(spec: Font, src: TTFont, out: TTFont, added: set[int], check) -> str:
     """Compare a font with adjusted glyphs with its source font."""
     adjustment = spec.family.adjustment
     check(set(out.keys()) == set(src.keys()) - {SIGNATURE_TABLE}, f"table set is {sorted(out.keys())}")
-    for tag in sorted(set(out.keys()) - set(ADJUSTED_TABLES) - {"GlyphOrder"}):
+    # cmap and GSUB are compared by verify_punctuation.
+    for tag in sorted(set(out.keys()) - set(ADJUSTED_TABLES) - set(PUNCTUATION_TABLES) - {"GlyphOrder"}):
         check(src.reader[tag] == out.reader[tag], f"table {tag} differs from the source font")
 
-    # The skipped fields are extents and maxima derived from the outlines.
+    # The skipped fields are counts, extents and maxima derived from the
+    # glyphs, and the glyph names, which the post table no longer has.
     skipped = {
         "head": {"fontRevision", "checkSumAdjustment", "xMin", "yMin", "xMax", "yMax"},
-        "hhea": {"minLeftSideBearing", "minRightSideBearing", "xMaxExtent"},
-        "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent"},
+        "hhea": {"minLeftSideBearing", "minRightSideBearing", "xMaxExtent", "numberOfHMetrics"},
+        "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent", "numberOfVMetrics"},
         "maxp": {
+            "numGlyphs",
             "maxPoints",
             "maxContours",
             "maxCompositePoints",
@@ -773,43 +1052,48 @@ def verify_adjusted(spec: Font, src: TTFont, out: TTFont, check) -> str:
             "maxComponentDepth",
         },
         "OS/2": {"achVendID"},
+        "post": {"formatType", "extraNames", "mapping", "glyphOrder"},
     }
-    verify_fields(src, out, [tag for tag in ("head", "hhea", "vhea", "maxp", "OS/2") if tag in src], skipped, check)
+    tags = [tag for tag in ("head", "hhea", "vhea", "maxp", "OS/2", "post") if tag in src]
+    verify_fields(src, out, tags, skipped, check)
+    check(out["post"].formatType == 3.0, "the post table still has glyph names")
 
-    # Every glyph, point by point. The classes are computed from the source font.
+    # Every glyph, point by point. The classes are computed from the source
+    # font; the glyphs are matched by glyph ID.
     classes = glyph_classes(src)
-    order = src.getGlyphOrder()
-    check(order == out.getGlyphOrder(), "glyph order or glyph names changed")
+    src_order, out_order = src.getGlyphOrder(), out.getGlyphOrder()
     src_glyf, out_glyf = src["glyf"], out["glyf"]
     src_hmtx, out_hmtx = src["hmtx"].metrics, out["hmtx"].metrics
     src_vmtx, out_vmtx = (src["vmtx"].metrics, out["vmtx"].metrics) if "vmtx" in src else (None, None)
     counts = {MOVE: 0, SCALE: 0}
-    for name in order:
-        kind = classes.get(name)
-        s_glyph, o_glyph = src_glyf[name], out_glyf[name]
-        check(src_hmtx[name][0] == out_hmtx[name][0], f"glyph {name}: advance width changed")
+    for gid, (s, o) in enumerate(zip(src_order, out_order)):
+        if gid in added:
+            continue
+        kind = classes.get(s)
+        s_glyph, o_glyph = src_glyf[s], out_glyf[o]
+        check(src_hmtx[s][0] == out_hmtx[o][0], f"glyph {gid}: advance width changed")
         if src_vmtx is not None:
-            check(src_vmtx[name][0] == out_vmtx[name][0], f"glyph {name}: advance height changed")
+            check(src_vmtx[s][0] == out_vmtx[o][0], f"glyph {gid}: advance height changed")
         s_points, s_ends, s_flags = s_glyph.getCoordinates(src_glyf)
         o_points, o_ends, o_flags = o_glyph.getCoordinates(out_glyf)
         if kind and s_glyph.numberOfContours != 0:
             counts[kind] += 1
             expected = [adjusted_point(x, y, kind, adjustment) for x, y in s_points]
-            check(not o_glyph.isComposite(), f"glyph {name}: still a composite glyph")
+            check(not o_glyph.isComposite(), f"glyph {gid}: still a composite glyph")
         else:
             expected = list(s_points)
-            check(s_glyph.isComposite() == o_glyph.isComposite(), f"glyph {name}: composite structure changed")
-        check(list(o_points) == expected, f"glyph {name}: outline is not the expected one")
-        check(list(o_ends) == list(s_ends), f"glyph {name}: contours changed")
-        check([f & 1 for f in o_flags] == [f & 1 for f in s_flags], f"glyph {name}: on-curve flags changed")
+            check(s_glyph.isComposite() == o_glyph.isComposite(), f"glyph {gid}: composite structure changed")
+        check(list(o_points) == expected, f"glyph {gid}: outline is not the expected one")
+        check(list(o_ends) == list(s_ends), f"glyph {gid}: contours changed")
+        check([f & 1 for f in o_flags] == [f & 1 for f in s_flags], f"glyph {gid}: on-curve flags changed")
         if s_glyph.numberOfContours == 0:
-            check(src_hmtx[name] == out_hmtx[name], f"glyph {name}: left side bearing of an empty glyph changed")
+            check(src_hmtx[s] == out_hmtx[o], f"glyph {gid}: left side bearing of an empty glyph changed")
             continue
-        check(out_hmtx[name][1] == o_glyph.xMin, f"glyph {name}: left side bearing is not xMin")
+        check(out_hmtx[o][1] == o_glyph.xMin, f"glyph {gid}: left side bearing is not xMin")
         if src_vmtx is not None:
             check(
-                o_glyph.yMax + out_vmtx[name][1] == s_glyph.yMax + src_vmtx[name][1],
-                f"glyph {name}: vertical origin moved",
+                o_glyph.yMax + out_vmtx[o][1] == s_glyph.yMax + src_vmtx[s][1],
+                f"glyph {gid}: vertical origin moved",
             )
 
     before, after = hanzi_centre(src), hanzi_centre(out)
@@ -818,7 +1102,7 @@ def verify_adjusted(spec: Font, src: TTFont, out: TTFont, check) -> str:
         f"hanzi are centred at {after:.1f} units, expected {FACE_CENTRE[1]} within {CENTRE_TOLERANCE}",
     )
     return (
-        f"{len(order)} glyphs, {counts[SCALE]} moved and scaled, {counts[MOVE]} moved, "
+        f"{len(out_order)} glyphs, {counts[SCALE]} moved and scaled, {counts[MOVE]} moved, "
         f"hanzi centred at {before:.1f} -> {after:.1f} units"
     )
 
@@ -837,7 +1121,13 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], str]:
     src = TTFont(source)
     out = TTFont(target)
     verify_identity(spec, src, out, check)
-    summary = verify_converted(src, out, check) if "CFF " in src else verify_adjusted(spec, src, out, check)
+    added = verify_punctuation(spec, source, target, check)
+    if "CFF " in src:
+        summary = verify_converted(src, out, added, check)
+    else:
+        summary = verify_adjusted(spec, src, out, added, check)
+    if added:
+        summary += f", {len(added)} glyph{'s' if len(added) > 1 else ''} added for the punctuation"
     return errors, summary
 
 
