@@ -1,10 +1,10 @@
 # 饮水字体（Yinshui）
 
-饮水字体是为 [ctex-kit](https://github.com/CTeX-org/ctex-kit) 准备的兜底中文字体，包含宋体、黑体、楷体、仿宋四种字形。名字取自“饮水思源”：宋体和黑体由 Adobe 的思源宋体、思源黑体转换而来，楷体和仿宋分别来自霞鹜文楷 GB 轻便版和朱雀仿宋。
+饮水字体是为 [ctex-kit](https://github.com/CTeX-org/ctex-kit) 准备的兜底中文字体，包含宋体、黑体、楷体、仿宋四种字形。名字取自“饮水思源”：宋体和黑体由 Adobe 的思源宋体、思源黑体转换而来；楷体和仿宋分别来自霞鹜文楷 GB 轻便版和朱雀仿宋，并调整了中文字形的上下位置和大小，使四种字形混排时更协调。
 
 本仓库只存放构建脚本。字体文件由 CI 构建，发布在 [Releases](https://github.com/CTeX-org/yinshui/releases)。
 
-Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshui Hei are converted from Adobe's Source Han Serif and Source Han Sans; Yinshui WenKai and Yinshui ZhuqueFang are renamed copies of LXGW WenKai GB Lite and Zhuque Fangsong. This repository holds the build script only; the font files are published as release assets.
+Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshui Hei are converted from Adobe's Source Han Serif and Source Han Sans; Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB Lite and Zhuque Fangsong with their CJK glyphs moved up and slightly enlarged to match Yinshui Song. This repository holds the build script only; the font files are published as release assets.
 
 ## 字体
 
@@ -36,9 +36,24 @@ Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshu
 
 保持不变的内容包括：字形数量和顺序、码位映射、字宽、OpenType 特性（`GSUB`、`GPOS`、`GDEF`、`BASE`）、UPM、行高相关的度量和字体的整体边界框。
 
-### 楷体和仿宋：字形不变
+### 楷体和仿宋：调整中文字形的位置和大小
 
-霞鹜文楷 GB 轻便版和朱雀仿宋本来就是 TrueType 轮廓。除上面“共有的改动”涉及的 `name`、`OS/2`、`head` 三张表之外，其余各表都从底本逐字节复制，字形、度量和 OpenType 特性完全不变。
+霞鹜文楷 GB 轻便版和朱雀仿宋本来就是 TrueType 轮廓，不需要转换。但它们的汉字在字框里的位置比思源低，字面也比思源小，和宋体、黑体排在同一行时会显得下沉。饮水文楷、饮水朱雀仿宋对此做了调整：
+
+| 字体 | 中文字形上移 | 汉字和假名放大 |
+|---|---|---|
+| 饮水文楷 | 27 个字体单位 | 1.02 倍 |
+| 饮水朱雀仿宋 | 43 个字体单位 | 1.04 倍 |
+
+两款字体的 UPM 都是 1000，所以 27 个单位是 0.027 个字宽。
+
+- **基准**：以 GB 2312 一级汉字（3755 个）的墨迹重心平均高度衡量，饮水宋体是 381 个单位，文楷原来是 354，朱雀仿宋原来是 337。上移之后都落在 381 附近。
+- **上移的范围**：汉字、假名、注音符号、部首和笔画，中文标点和全角符号，以及它们的竖排形式和异体形式。西文字母、数字和西文标点不动，基线不变。
+- **放大的范围**：只有汉字、假名、注音符号、部首和笔画，以字框的横向中心和上述基准高度为中心放大。标点和符号只上移，不放大。
+- **放大的幅度**：这两款字体的长笔画本来就接近字框边缘，放大的余地很小。上表的倍数使相邻两字的平均间隙与饮水宋体相同，约 0.08 个字宽。
+- **不变的内容**：所有字形的步进宽度、码位映射、OpenType 特性（`GSUB`、`GPOS`、`GDEF`）、行高相关的度量，都和底本相同。
+- **竖排**：带有 `vmtx` 表的饮水文楷保持每个字形的竖排原点不变，字形在竖排的字框里同样移向中心。
+- **复合字形**：被调整的复合字形展开成普通轮廓，它引用的部件本身不受影响。
 
 ## 构建
 
@@ -58,7 +73,7 @@ uv run --with-requirements requirements.txt python build.py
 脚本做三件事：
 
 1. 把底本下载到 `cache/`，并校验 SHA-256。下载地址都固定在具体的版本上：思源宋体的 tag `2.003R`、思源黑体的 tag `2.005R`、霞鹜文楷 GB 轻便版的 Release `v1.530`、朱雀仿宋的 Release `v0.212`。
-2. 转换轮廓（只对宋体和黑体）、改名，然后逐项和底本比较。
+2. 转换轮廓（宋体和黑体）或调整字形（楷体和仿宋）、改名，然后逐项和底本比较。
 3. 全部检查通过后，把六个字体文件、`OFL.txt` 和 `SHA256SUMS` 写到 `dist/`。
 
 同一版本的脚本和依赖，重复构建得到的文件逐字节相同。
@@ -81,11 +96,16 @@ uv run --with-requirements requirements.txt python build.py
 
 楷体和仿宋：
 
-- 除 `name`、`OS/2`、`head` 之外的所有表逐字节相同。
+- `cmap`、`GSUB`、`GPOS`、`GDEF`、`post` 等没有改动的表逐字节相同。
+- `hhea`、`vhea`、`maxp` 中的数值相同，例外只有由轮廓推算出来的极值。
+- 每个字形的轮廓逐点核对：不调整的字形坐标与底本完全相同，调整的字形每个点都落在按上移量和放大倍数算出的位置。
+- 每个字形的步进宽度相同，竖排原点相同，左边距等于轮廓的 `xMin`。
+- 调整后，GB 2312 一级汉字的墨迹重心平均高度与基准相差不超过 1.5 个单位。
+- 带有附加符号锚点的字形不在调整范围内。
 
 ## 发布
 
-版本号写在 `build.py` 的 `VERSION` 里。推送名为 `v<版本号>` 的 tag（例如 `v0.110`）后，CI 会构建字体，并把 `dist/` 中的文件上传到对应的 Release。tag 与 `VERSION` 不一致时构建失败。
+版本号写在 `build.py` 的 `VERSION` 里。推送名为 `v<版本号>` 的 tag（例如 `v0.120`）后，CI 会构建字体，并把 `dist/` 中的文件上传到对应的 Release。tag 与 `VERSION` 不一致时构建失败。
 
 ## 许可证
 
