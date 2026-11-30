@@ -140,5 +140,6 @@ uv run --with-requirements requirements.txt python build.py
   - 思源宋体、思源黑体的版权属于 Adobe，保留字体名是“Source”。
   - 霞鹜文楷 GB 轻便版的版权属于 LXGW 和 The Klee Project Authors，保留字体名是“霞鹜”“霞鶩”“落霞孤鹜”“落霞孤鶩”和“LXGW”。
   - 朱雀仿宋的版权属于 Zhejiang JadeFoci（璇玑造字），它的西文和符号取自 Alegreya，版权属于 The Alegreya Project Authors。
+  - 朱雀仿宋目前是预发布版，上游请求在正式版发布前不要大量传播非朱雀团队修改字形设计的版本。饮水朱雀仿宋只为配合 ctex 的排版调整中文字形的位置和大小，并让 U+22EF 使用省略号字形的副本，没有新设计或替换的字形；这一用途已于 2026 年 11 月征得璇玑造字同意。按照他们的要求，与上游的关系和具体改动写在上文“楷体和仿宋：调整中文字形的位置和大小”和“破折号和省略号”两节，字体 `name` 表的描述字段里也有同样的说明。
   - 在饮水字体的基础上再修改并发布时，同样不能使用上述保留字体名。
 - **构建脚本**：Apache License 2.0，见 [`LICENSE`](LICENSE)。
