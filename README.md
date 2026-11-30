@@ -2,7 +2,7 @@
 
 饮水字体是为 [ctex-kit](https://github.com/CTeX-org/ctex-kit) 准备的兜底中文字体，包含宋体、黑体、楷体、仿宋四种字形。名字取自“饮水思源”：宋体和黑体由 Adobe 的思源宋体、思源黑体转换而来；楷体和仿宋分别来自霞鹜文楷 GB 轻便版和朱雀仿宋，并调整了中文字形的上下位置和大小，使四种字形混排时更协调。
 
-本仓库只存放构建脚本。字体文件由 CI 构建，发布在 [Releases](https://github.com/CTeX-org/yinshui/releases)。
+本仓库存放构建脚本、打包脚本和文档的源文件。字体文件由 CI 构建，发布在 [Releases](https://github.com/CTeX-org/yinshui/releases)。
 
 Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshui Hei are converted from Adobe's Source Han Serif and Source Han Sans; Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB Lite and Zhuque Fangsong with their CJK glyphs moved up and slightly enlarged to match Yinshui Song. The em dash and the ellipsis are adjusted so that they come out the same under every TeX engine. This repository holds the build script only; the font files are published as release assets.
 
@@ -132,7 +132,55 @@ uv run --with-requirements requirements.txt python build.py
 
 ## 发布
 
-版本号写在 `build.py` 的 `VERSION` 里。推送名为 `v<版本号>` 的 tag（例如 `v0.130`）后，CI 会构建字体，并把 `dist/` 中的文件上传到对应的 Release。tag 与 `VERSION` 不一致时构建失败。
+发布分两步：推送 tag 得到公测版，确认无误后再手动上传 CTAN。两步用的是同一个压缩包，不重新构建。
+
+### 发布前的准备
+
+- 把 `build.py` 里的 `VERSION` 改成新版本号。
+- 在 [`CHANGELOG.md`](CHANGELOG.md) 里为这个版本加一节，用英文写。这一节同时用作 GitHub Release 的说明和 CTAN 的更新通告；缺少时构建失败。
+
+### 第一步：推送 tag
+
+推送名为 `v<版本号>` 的 tag（例如 `v0.130`）后，`build` 工作流会：
+
+1. 构建并核对六个字体。tag 与 `VERSION` 不一致时构建失败。
+2. 用刚构建的字体排版文档 `yinshui.pdf`，再打出 CTAN 的压缩包 `yinshui-<版本号>-ctan.zip`。
+3. 把字体、`OFL.txt`、`SHA256SUMS` 和压缩包发布成 GitHub 的**预发布版**（prerelease）。
+
+压缩包里只有一层目录 `yinshui/`，内容是六个字体、`README.md`（英文，取自 [`ctan/README.md`](ctan/README.md)）、`yinshui.pdf` 和它的源文件、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。每次推送和每个 PR 也会走到打包这一步，所以文档排不出来或压缩包不合规，在打 tag 之前就能发现。
+
+### 第二步：上传 CTAN
+
+在 GitHub 的 Actions 页面手动运行 `ctan-upload` 工作流，参数如下：
+
+| 参数 | 含义 |
+|---|---|
+| `tag` | 要上传的版本的 tag，例如 `v0.130` |
+| `uploader`、`email` | 上传者的姓名和邮箱，CTAN 的回信发到这个邮箱 |
+| `note` | 给 CTAN 管理员的备注，可以不填，不会公开 |
+| `announce` | 是否把 `CHANGELOG.md` 里这个版本的一节作为更新通告，默认是 |
+| `dry_run` | 默认是。只让 CTAN 校验，不上传 |
+
+工作流从对应的 Release 下载压缩包，交给 [`ctan.py`](ctan.py) 提交：
+
+- 先查 CTAN 上有没有 `yinshui` 这个包，据此按新包或更新提交；这个版本已经在 CTAN 上时直接停止。
+- 再把表单和压缩包发到 CTAN 的校验接口。CTAN 报错时停止，不上传。
+- `dry_run` 关闭时才真的上传。上传成功后，对应的 Release 从预发布版改成正式版。
+
+CTAN 的提交接口不需要账号或密钥，上传者的姓名和邮箱只作为工作流的参数传入，不写进仓库。上传之后由 CTAN 的管理员人工审核，结果用邮件通知上传者。
+
+**第一次真正上传之前，要先在仓库的 Settings → Environments 里建好 `ctan-release` 这个 environment，并设置 required reviewers。** `dry_run` 关闭时，上传的 job 要等其中一位批准才会运行；工作流会先检查这个 environment 存在并且设了审批人，否则直接失败。
+
+### 在本地运行
+
+```sh
+python build.py                 # 构建字体
+python ctan.py pack             # 排版文档并打包，需要 XeLaTeX
+python ctan.py submit --archive dist/yinshui-0.130-ctan.zip --version 0.130 \
+    --uploader "姓名" --email "邮箱"    # 只校验；加 --send 才上传
+```
+
+排版文档需要的 TeX Live 包列在 [`.github/tl_packages`](.github/tl_packages) 里。
 
 ## 许可证
 
@@ -142,4 +190,4 @@ uv run --with-requirements requirements.txt python build.py
   - 朱雀仿宋的版权属于 Zhejiang JadeFoci（璇玑造字），它的西文和符号取自 Alegreya，版权属于 The Alegreya Project Authors。
   - 朱雀仿宋目前是预发布版，上游请求在正式版发布前不要大量传播非朱雀团队修改字形设计的版本。饮水朱雀仿宋只为配合 ctex 的排版调整中文字形的位置和大小，并让 U+22EF 使用省略号字形的副本，没有新设计或替换的字形；这一用途已于 2026 年 11 月征得璇玑造字同意。按照他们的要求，与上游的关系和具体改动写在上文“楷体和仿宋：调整中文字形的位置和大小”和“破折号和省略号”两节，字体 `name` 表的描述字段里也有同样的说明。
   - 在饮水字体的基础上再修改并发布时，同样不能使用上述保留字体名。
-- **构建脚本**：Apache License 2.0，见 [`LICENSE`](LICENSE)。
+- **构建脚本、打包脚本和文档**：Apache License 2.0，见 [`LICENSE`](LICENSE)。

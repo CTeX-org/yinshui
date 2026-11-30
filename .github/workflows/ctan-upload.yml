@@ -1,0 +1,166 @@
+name: ctan-upload
+
+# Upload a released version to CTAN.
+#
+# Pushing a tag makes the build workflow publish a GitHub prerelease that
+# holds yinshui-<version>-ctan.zip. This workflow, started by hand, submits
+# that same archive to CTAN; nothing is built again. With dry_run, which is
+# the default, CTAN only validates the submission and nothing is uploaded.
+#
+# A real upload runs in the environment ctan-release, which has to exist and
+# to have required reviewers: one of them has to approve the run first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release to upload, for example v0.130"
+        required: true
+        type: string
+      uploader:
+        description: "Name of the uploader, as CTAN should know it"
+        required: true
+        type: string
+      email:
+        description: "Email address of the uploader; CTAN answers to it"
+        required: true
+        type: string
+      note:
+        description: "Note to the CTAN team (optional, not published)"
+        required: false
+        type: string
+        default: ""
+      announce:
+        description: "Send the changelog entry as the announcement"
+        required: true
+        type: boolean
+        default: true
+      dry_run:
+        description: "Only have CTAN validate the submission; upload nothing"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ctan-upload
+  cancel-in-progress: false
+
+env:
+  # Also named in the upload job, where the env context is not available.
+  ENVIRONMENT: ctan-release
+
+jobs:
+  check:
+    if: github.repository == 'CTeX-org/yinshui'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read  # to read the protection rules of the environment
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check the tag and the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag of the form v0.130."
+            exit 1
+          fi
+          version="${TAG#v}"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' > assets.txt; then
+            echo "::error::There is no release for the tag $TAG."
+            exit 1
+          fi
+          if ! grep -qx "yinshui-$version-ctan.zip" assets.txt; then
+            echo "::error::The release $TAG has no yinshui-$version-ctan.zip."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Referring to an environment that does not exist creates it, without
+      # any protection, and the job would then run unapproved.
+      - name: Check that the environment requires a review
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/environments/$ENVIRONMENT" > environment.json; then
+            echo "::error::Cannot read the environment $ENVIRONMENT. Create it under Settings > Environments and add required reviewers."
+            exit 1
+          fi
+          reviewers="$(jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length' environment.json)"
+          if [ "$reviewers" -eq 0 ]; then
+            echo "::error::The environment $ENVIRONMENT has no required reviewers. Add them under Settings > Environments."
+            exit 1
+          fi
+          echo "The environment $ENVIRONMENT has $reviewers required reviewer(s)."
+
+  upload:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ !inputs.dry_run && 'ctan-release' || '' }}
+    permissions:
+      contents: write
+    steps:
+      # The script is that of the branch the workflow is started from, not that
+      # of the tag, so that a fix to it applies to releases made before the fix.
+      # It checks that the archive is that of the version asked for.
+      - uses: actions/checkout@v7
+      - name: Download the archive from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "yinshui-$VERSION-ctan.zip" --dir upload
+          sha256sum "upload/yinshui-$VERSION-ctan.zip"
+      - name: Submit to CTAN
+        env:
+          CTAN_UPLOADER: ${{ inputs.uploader }}
+          CTAN_EMAIL: ${{ inputs.email }}
+          CTAN_NOTE: ${{ inputs.note }}
+          VERSION: ${{ needs.check.outputs.version }}
+          ANNOUNCE: ${{ inputs.announce }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(submit --archive "upload/yinshui-$VERSION-ctan.zip" --version "$VERSION")
+          if [ "$ANNOUNCE" != "true" ]; then args+=(--no-announce); fi
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::Dry run: CTAN validates the submission, nothing is uploaded."
+          else
+            args+=(--send)
+            echo "::warning::Uploading yinshui $VERSION to CTAN."
+          fi
+          python3 ctan.py "${args[@]}"
+      - name: Mark the release as the latest one
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+      - name: Summary
+        if: always()
+        env:
+          TAG: ${{ inputs.tag }}
+          UPLOADER: ${{ inputs.uploader }}
+          MODE: ${{ inputs.dry_run && 'dry run, nothing uploaded' || 'uploaded to CTAN' }}
+          ANNOUNCE: ${{ inputs.announce && 'changelog entry' || 'none' }}
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "## CTAN upload"
+            echo "- Release: $TAG"
+            echo "- Uploader: $UPLOADER"
+            echo "- Mode: $MODE"
+            echo "- Announcement: $ANNOUNCE"
+            echo "- Result: $RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,9 @@
+booktabs
+etoolbox
+fontname
+fontspec
+geometry
+hyperref
+latex-bin
+lm
+xetex

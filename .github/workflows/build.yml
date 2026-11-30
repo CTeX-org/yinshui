@@ -31,12 +31,23 @@ jobs:
           key: sources-${{ hashFiles('build.py') }}
       - name: Build and verify the fonts
         run: python build.py
+      # The documentation of the CTAN package is typeset with the fonts just built.
+      - name: Install TeX Live
+        uses: TeX-Live/setup-texlive-action@v4
+        with:
+          package-file: .github/tl_packages
+      - name: Check that the changelog has an entry for this version
+        run: python ctan.py notes
+      - name: Package the fonts for CTAN
+        run: python ctan.py pack
       - uses: actions/upload-artifact@v7
         with:
           name: yinshui-fonts
           path: dist/
           if-no-files-found: error
 
+  # A tag publishes a prerelease. It becomes the latest release once the same
+  # archive has been uploaded to CTAN by the ctan-upload workflow.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
@@ -44,10 +55,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: yinshui-fonts
           path: dist
+      - name: Write the release notes
+        run: |
+          {
+            python3 ctan.py notes
+            echo
+            echo "Built from commit $GITHUB_SHA. The checksums of the fonts are listed in SHA256SUMS."
+            echo "\`yinshui-${GITHUB_REF_NAME#v}-ctan.zip\` is the package for CTAN."
+          } > notes.md
       - name: Publish the fonts as release assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,5 +75,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
+            --prerelease \
             --title "Yinshui ${GITHUB_REF_NAME#v}" \
-            --notes "Built from commit $GITHUB_SHA. The checksums of the files are listed in SHA256SUMS."
+            --notes-file notes.md

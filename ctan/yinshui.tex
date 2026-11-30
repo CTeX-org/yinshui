@@ -1,0 +1,199 @@
+% Documentation of the Yinshui fonts.
+%
+% Copyright 2026 CTeX-org
+% Licensed under the Apache License, Version 2.0; see the file LICENSE.
+%
+% Compile with XeLaTeX. The six font files have to be where XeTeX finds them by
+% file name: installed in a TEXMF tree, or in a directory named in TTFONTS.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=28mm]{geometry}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+% Without Script=CJK, fontspec selects the Latin script, under which Yinshui
+% Song and Yinshui Hei show the Latin form of the ellipsis.
+\newfontfamily\ysong{YinshuiSong-Regular.ttf}[Script=CJK, BoldFont=YinshuiSong-Bold.ttf]
+\newfontfamily\yhei{YinshuiHei-Regular.ttf}[Script=CJK, BoldFont=YinshuiHei-Bold.ttf]
+\newfontfamily\ykai{YinshuiWenKai-Regular.ttf}
+\newfontfamily\yfang{YinshuiZhuqueFang-Regular.ttf}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\newcommand\zh[1]{{\ysong #1}}
+\newcommand\file[1]{\texttt{#1}}
+\newcommand\sample{天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。}
+\newcommand\punct{前——后……前（中）后、，。；：？！}
+\newcommand\specimen[2]{%
+  \par\medskip\noindent
+  \begin{minipage}{\linewidth}
+    {\small #1}\par\smallskip
+    {\large #2\sample}\par
+    {\large #2\punct}%
+  \end{minipage}\par}
+
+\title{The Yinshui fonts}
+\author{CTeX-org}
+\date{Version @@version@@, @@date@@}
+
+\begin{document}
+\maketitle
+
+Yinshui (\zh{饮水}) is a set of Chinese fonts in the four styles that Chinese
+typesetting commonly uses: Song, Hei, Kai and Fangsong. It is made for the
+\textsf{ctex} bundle, as the fonts to fall back on where the operating system
+provides no Chinese fonts. All fonts have TrueType outlines, so pdf\TeX{} can
+embed them as well as Xe\TeX, Lua\TeX{} and dvipdfmx.
+
+The name comes from the idiom \zh{饮水思源}, ``when you drink the water, think
+of its source''. The fonts are Modified Versions of the fonts listed in
+table~\ref{tab:fonts}, and are renamed as the SIL Open Font License asks.
+
+\begin{table}[ht]
+  \centering\small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Family & Styles & Made from \\
+    \midrule
+    Yinshui Song (\zh{饮水宋体}) & Regular, Bold & Source Han Serif SC @@song@@ \\
+    Yinshui Hei (\zh{饮水黑体}) & Regular, Bold & Source Han Sans SC @@hei@@ \\
+    Yinshui WenKai (\zh{饮水文楷}) & Regular & LXGW WenKai GB Lite @@wenkai@@ \\
+    Yinshui ZhuqueFang (\zh{饮水朱雀仿宋}) & Regular & Zhuque Fangsong @@zhuque@@ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The fonts. Yinshui WenKai is the Kai style, Yinshui ZhuqueFang the
+    Fangsong style. The files are named after the PostScript names, for
+    example \file{YinshuiSong-Bold.ttf} and
+    \file{YinshuiZhuqueFang-Regular.ttf}.}\label{tab:fonts}
+\end{table}
+
+This package contains the fonts only. It has no \LaTeX{} package and no font
+definition files.
+
+\section{Specimens}
+
+\specimen{Yinshui Song Regular}{\ysong}
+\specimen{Yinshui Song Bold}{\ysong\bfseries}
+\specimen{Yinshui Hei Regular}{\yhei}
+\specimen{Yinshui Hei Bold}{\yhei\bfseries}
+\specimen{Yinshui WenKai Regular}{\ykai}
+\specimen{Yinshui ZhuqueFang Regular}{\yfang}
+
+\section{Using the fonts}
+
+The fonts are selected by file name, for example with \textsf{xeCJK}:
+\begin{verbatim}
+\usepackage{xeCJK}
+\setCJKmainfont{YinshuiSong-Regular.ttf}[
+  BoldFont   = YinshuiSong-Bold.ttf,
+  ItalicFont = YinshuiWenKai-Regular.ttf]
+\setCJKsansfont{YinshuiHei-Regular.ttf}[BoldFont = YinshuiHei-Bold.ttf]
+\setCJKmonofont{YinshuiZhuqueFang-Regular.ttf}
+\end{verbatim}
+Yinshui WenKai and Yinshui ZhuqueFang have no bold weight.
+
+Yinshui Song and Yinshui Hei keep the OpenType features of Source Han, which
+replace some punctuation by its Latin form when the font is used under the
+Latin script. \textsf{xeCJK} selects the right script itself. With
+\textsf{fontspec} alone, or with Lua\TeX, pass \verb|Script=CJK| to these two
+fonts.
+
+\section{Differences from the original fonts}
+
+\subsection{All fonts}
+
+The family names, the PostScript names, the version and the vendor are those
+of Yinshui; the description field of each font names the font it is made from
+and lists the changes. The copyright notice, the trademark notice, the
+designers and the licence are kept as they are. A digital signature, where
+the original font has one, is removed, since it no longer applies.
+
+\subsection{Yinshui Song and Yinshui Hei}
+
+The official Source Han fonts have CFF outlines, which pdf\TeX{} cannot embed
+as a subset. Their cubic curves are converted to quadratic ones, with an error
+of at most half a font unit (one em is 1000 units). The vertical metrics are
+recomputed so that the vertical origin of every glyph stays where it was. The
+hinting of the original fonts is specific to CFF and is lost.
+
+The fonts are made from the full Simplified Chinese fonts, not from the region
+subsets: they hold the glyphs of all five regions, 65535 in all, and show the
+forms of mainland China by default.
+
+\subsection{Yinshui WenKai and Yinshui ZhuqueFang}
+
+The hanzi of the original fonts sit lower in the em square than those of
+Source Han, and are smaller, so they look sunken next to Song and Hei in the
+same line. Measured by the mean ink centroid of the 3755 level-1 hanzi of
+GB~2312, Yinshui Song is at 381 units above the baseline. The glyphs are
+adjusted to match:
+
+\begin{center}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Font & CJK glyphs moved up by & Ideographs and kana scaled by \\
+    \midrule
+    Yinshui WenKai & @@wenkai-shift@@ units & @@wenkai-scale@@ \\
+    Yinshui ZhuqueFang & @@zhuque-shift@@ units & @@zhuque-scale@@ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Ideographs, kana, bopomofo, radicals and strokes are moved and scaled; CJK
+punctuation and full-width symbols are moved only. Latin letters, digits and
+Latin punctuation are left alone, and so is the baseline. Advance widths, the
+character map and the line metrics are unchanged.
+
+The \file{post} table of these two fonts no longer holds glyph names, as in
+Yinshui Song and Yinshui Hei. pdf\TeX{} goes through the names of every font
+it embeds, which takes seconds for fonts of this size.
+
+\subsection{The em dash and the ellipsis}
+
+pdf\TeX, dvipdfmx and up\TeX{} do not apply OpenType features: they show the
+glyph that the character map gives. Xe\TeX{} and Lua\TeX{} apply features, but
+the result depends on the script and language tags that are passed to the
+font. Two changes make the punctuation come out the same everywhere.
+
+\begin{itemize}
+  \item In Yinshui Song and Yinshui Hei, the em dash (U+2014) is a full-width
+    bar that fills its cell, at the height and with the thickness of the
+    full-width dash of Source Han. Two dashes in a row join and take up two
+    ems. The original fonts map U+2014 to a proportional Latin dash and rely
+    on the \file{locl} and \file{ccmp} features for the Chinese form. The new
+    glyph takes no part in these features; in vertical text it is replaced by
+    the vertical dash, like U+2015.
+  \item In Yinshui Song, Yinshui Hei and Yinshui ZhuqueFang, the midline
+    ellipsis (U+22EF) has a glyph of its own, a copy of the ellipsis (U+2026).
+    In the original fonts the two characters share one glyph, and an ellipsis
+    copied from a PDF can come out as U+22EF.
+\end{itemize}
+
+\section{Building the fonts}
+
+The fonts are built by \file{build.py}, which needs Python 3.10 or later and
+the fontTools version named in \file{requirements.txt}. The script downloads
+the original fonts from fixed releases, checks their SHA-256, makes the
+changes described above, and compares every result with its original font:
+table by table, and glyph by glyph. A font is written only if all checks
+pass. Building the same version of the script twice gives identical files.
+
+\section{Licence}
+
+The fonts are licensed under the SIL Open Font License, Version~1.1. The file
+\file{OFL.txt} holds the licence and the copyright notices of the original
+fonts: Source Han Serif and Source Han Sans by Adobe, LXGW WenKai GB Lite by
+LXGW and the Klee Project Authors, Zhuque Fangsong by Zhejiang JadeFoci, and
+Alegreya, from which Zhuque Fangsong takes its Latin glyphs. ``Source'' and the
+names listed for LXGW WenKai in \file{OFL.txt} are Reserved Font Names, and
+must not be used for Modified Versions of the Yinshui fonts either.
+
+The build script and this documentation are licensed under the Apache
+License, Version~2.0; see the file \file{LICENSE}.
+
+\section{Development}
+
+The fonts are developed at \url{https://github.com/CTeX-org/yinshui}. Please
+report problems at \url{https://github.com/CTeX-org/yinshui/issues}.
+
+\end{document}
