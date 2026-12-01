@@ -3,6 +3,19 @@
 The entry of a version is used as the notes of its GitHub release and as the
 text of its CTAN announcement, so entries are written in English.
 
+## 0.140
+
+- New fonts: Yinshui WenKai Bold and Yinshui ZhuqueFang Bold. They are the
+  regular fonts with every stroke thickened, by 27.4 and 23.4 units, so that
+  the level-1 hanzi of GB 2312 have 149% of the ink of the regular font, as in
+  Yinshui Song and Yinshui Hei. The outline moves outwards by half that
+  distance, with round corners, which is the shape that fake bold gives; stored
+  in a font, it comes out the same under every TeX engine. Glyph order,
+  character map, advance widths and OpenType features are those of the regular
+  fonts. These are thickened fonts, not bold designs.
+- Building the fonts needs Python 3.12 or later and more packages than before;
+  see `requirements.txt`.
+
 ## 0.130
 
 - Yinshui Song, Yinshui Hei: the em dash (U+2014) is a full-width bar at the

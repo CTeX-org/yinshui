@@ -56,7 +56,7 @@ TOPICS = ("font", "font-cjk", "font-ttf", "chinese")
 SUMMARY = "Chinese fonts in the styles Song, Hei, Kai and Fangsong, with TrueType outlines"
 DESCRIPTION = (
     "Yinshui is a set of Chinese fonts in the four styles that Chinese typesetting commonly uses: "
-    "Song (Regular and Bold), Hei (Regular and Bold), Kai and Fangsong. It is made for the ctex bundle, "
+    "Song, Hei, Kai and Fangsong, each in Regular and Bold. It is made for the ctex bundle, "
     "as the fonts to fall back on where the operating system provides no Chinese fonts. "
     "All fonts have TrueType outlines, so pdfTeX can embed them as well as XeTeX, LuaTeX and dvipdfmx. "
     "The fonts are Modified Versions of Source Han Serif, Source Han Sans, LXGW WenKai GB Lite and "
@@ -216,6 +216,7 @@ def pack(args: argparse.Namespace) -> None:
             raise CtanError(f"{path} is not a font of version {version}: {stated!r}")
 
     by_name = {family.ps_name: family for family in (spec.family for spec in build.FONTS)}
+    emboldened = {spec.family.ps_name: spec.embolden for spec in build.FONTS if spec.embolden}
     values = {
         "version": version,
         "date": date.isoformat(),
@@ -227,6 +228,8 @@ def pack(args: argparse.Namespace) -> None:
         "wenkai-scale": f"{build.WENKAI.adjustment.scale:g}",
         "zhuque-shift": str(build.ZHUQUE.adjustment.shift),
         "zhuque-scale": f"{build.ZHUQUE.adjustment.scale:g}",
+        "wenkai-bold": f"{emboldened[build.WENKAI.ps_name]:g}",
+        "zhuque-bold": f"{emboldened[build.ZHUQUE.ps_name]:g}",
     }
     source = (ROOT / "ctan" / f"{DOCUMENTATION}.tex").read_text(encoding="utf-8")
     source = re.sub(r"@@([a-z-]+)@@", lambda match: values[match.group(1)], source)

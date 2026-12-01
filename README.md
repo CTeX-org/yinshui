@@ -1,10 +1,10 @@
 # 饮水字体（Yinshui）
 
-饮水字体是为 [ctex-kit](https://github.com/CTeX-org/ctex-kit) 准备的兜底中文字体，包含宋体、黑体、楷体、仿宋四种字形。名字取自“饮水思源”：宋体和黑体由 Adobe 的思源宋体、思源黑体转换而来；楷体和仿宋分别来自霞鹜文楷 GB 轻便版和朱雀仿宋，并调整了中文字形的上下位置和大小，使四种字形混排时更协调。
+饮水字体是为 [ctex-kit](https://github.com/CTeX-org/ctex-kit) 准备的兜底中文字体，包含宋体、黑体、楷体、仿宋四种字形。名字取自“饮水思源”：宋体和黑体由 Adobe 的思源宋体、思源黑体转换而来；楷体和仿宋分别来自霞鹜文楷 GB 轻便版和朱雀仿宋，并调整了中文字形的上下位置和大小，使四种字形混排时更协调；它们的粗体是把常规体的笔画均匀加粗得到的。
 
 本仓库存放构建脚本、打包脚本和文档的源文件。字体文件由 CI 构建，发布在 [Releases](https://github.com/CTeX-org/yinshui/releases)。
 
-Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshui Hei are converted from Adobe's Source Han Serif and Source Han Sans; Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB Lite and Zhuque Fangsong with their CJK glyphs moved up and slightly enlarged to match Yinshui Song. The em dash and the ellipsis are adjusted so that they come out the same under every TeX engine. This repository holds the build script only; the font files are published as release assets.
+Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshui Hei are converted from Adobe's Source Han Serif and Source Han Sans; Yinshui WenKai and Yinshui ZhuqueFang are LXGW WenKai GB Lite and Zhuque Fangsong with their CJK glyphs moved up and slightly enlarged to match Yinshui Song; their bold fonts are the regular fonts with every stroke thickened. The em dash and the ellipsis are adjusted so that they come out the same under every TeX engine. This repository holds the build script only; the font files are published as release assets.
 
 ## 字体
 
@@ -12,10 +12,10 @@ Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshu
 |---|---|---|
 | 饮水宋体（Yinshui Song） | `YinshuiSong-Regular.ttf`、`YinshuiSong-Bold.ttf` | 思源宋体 2.003（Source Han Serif SC）的 Regular、Bold |
 | 饮水黑体（Yinshui Hei） | `YinshuiHei-Regular.ttf`、`YinshuiHei-Bold.ttf` | 思源黑体 2.005（Source Han Sans SC）的 Regular、Bold |
-| 饮水文楷（Yinshui WenKai） | `YinshuiWenKai-Regular.ttf` | 霞鹜文楷 GB 轻便版 1.530（LXGW WenKai GB Lite）的 Regular |
-| 饮水朱雀仿宋（Yinshui ZhuqueFang） | `YinshuiZhuqueFang-Regular.ttf` | 朱雀仿宋 0.212（Zhuque Fangsong）的 Regular |
+| 饮水文楷（Yinshui WenKai） | `YinshuiWenKai-Regular.ttf`、`YinshuiWenKai-Bold.ttf` | 霞鹜文楷 GB 轻便版 1.530（LXGW WenKai GB Lite）的 Regular |
+| 饮水朱雀仿宋（Yinshui ZhuqueFang） | `YinshuiZhuqueFang-Regular.ttf`、`YinshuiZhuqueFang-Bold.ttf` | 朱雀仿宋 0.212（Zhuque Fangsong）的 Regular |
 
-思源的底本是 Adobe 官方发布的静态简体中文版 OTF（`OTF/SimplifiedChinese`）。它是全量版，不是分区子集：文件里包含日本、韩国、大陆、台湾、香港五个地区的全部字形，共 65535 个，默认显示大陆的写法，其他地区的写法可以通过 OpenType 的语言标记（`locl` 特性）选用。朱雀仿宋 0.212 是上游的预发布版。
+思源的底本是 Adobe 官方发布的静态简体中文版 OTF（`OTF/SimplifiedChinese`）。它是全量版，不是分区子集：文件里包含日本、韩国、大陆、台湾、香港五个地区的全部字形，共 65535 个，默认显示大陆的写法，其他地区的写法可以通过 OpenType 的语言标记（`locl` 特性）选用。朱雀仿宋 0.212 是上游的预发布版。饮水文楷和饮水朱雀仿宋的粗体都由各自的 Regular 合成，见下文“楷体和仿宋的粗体”一节。
 
 ## 与底本的差别
 
@@ -56,6 +56,22 @@ Yinshui is a set of fallback Chinese fonts for ctex-kit. Yinshui Song and Yinshu
 - **竖排**：带有 `vmtx` 表的饮水文楷保持每个字形的竖排原点不变，字形在竖排的字框里同样移向中心。
 - **复合字形**：被调整的复合字形展开成普通轮廓，它引用的部件本身不受影响。
 
+### 楷体和仿宋的粗体：加粗常规体的笔画
+
+霞鹜文楷 GB 轻便版的粗细只到 Medium，朱雀仿宋只有 Regular，都没有可以和宋体、黑体的粗体搭配的字重。各引擎在排版时合成粗体的办法并不一致：XeLaTeX 和 LuaLaTeX 靠给字形描边，pdfLaTeX 和 dvipdfmx 靠把同一个字错开叠印几次，upLaTeX 没有现成的办法。饮水文楷、饮水朱雀仿宋的粗体把这件事提前做好，存成字体文件，五种编译方式得到相同的结果。
+
+| 字体 | 笔画加粗 | 一级汉字的墨量 |
+|---|---|---|
+| 饮水文楷 Bold | 27.4 个字体单位 | 常规体的 149% |
+| 饮水朱雀仿宋 Bold | 23.4 个字体单位 | 常规体的 149% |
+
+- **做法**：以上一节调整过的常规体为起点，把每个字形的轮廓向外推出加粗量的一半，拐角处取圆角。这正是 PDF 阅读器显示描边伪粗体时画出的形状，这里只是预先算好。它是均匀加粗，不是重新设计的粗体：横竖笔画加粗得一样多，笔画密集的字里空白会变小。
+- **加粗量**：按墨量确定。饮水宋体、饮水黑体的粗体，GB 2312 一级汉字的墨量是各自常规体的 148.9% 和 149.2%；上表的加粗量使楷体、仿宋的粗体也落在 149%。
+- **不变的内容**：字形的数量和顺序、码位映射、步进宽度、竖排原点、OpenType 特性和行高相关的度量都与常规体相同。西文字母的步进宽度也不变，所以粗体里西文的字距比常规体略紧。
+- **复合字形**：保持复合结构，随它引用的部件一起变粗。
+- **标识**：`OS/2` 表的字重是 700，并设置了粗体标志；子族名是 Bold，全名和 PostScript 名相应改动。
+- **怎么算**：轮廓由 Skia（`skia-pathops`）计算。每款字体里有几十个字形它会算错，例如把字里的空白填满，或者漏掉一部分笔画。构建时逐个字形检查（见“构建时的检查”），不合格的改用 Clipper（`pyclipper`）重算。Clipper 用整数坐标做多边形偏移，不会因为字形的形状出错，但得到的轮廓全是直线段，点数是 Skia 的几倍，所以只用在这些字形上。
+
 ### 破折号和省略号
 
 pdfLaTeX、dvipdfmx 和 upLaTeX 不处理 OpenType 特性，只按码位映射取字形；XeLaTeX 和 LuaLaTeX 处理特性，但结果取决于传给字体的文字和语言标记。要让各种编译方式排出相同的标点，码位映射给出的就必须是中文排版需要的字形。
@@ -74,7 +90,7 @@ pdfLaTeX、dvipdfmx 和 upLaTeX 不处理 OpenType 特性，只按码位映射�
 
 ## 构建
 
-需要 Python 3.10 或更高版本，依赖只有 fontTools。
+需要 Python 3.12 或更高版本。依赖列在 [`requirements.txt`](requirements.txt) 里，版本都是固定的：fontTools 读写字体，skia-pathops 和 pyclipper 计算粗体的轮廓，freetype-py、NumPy 和 OpenCV 用来检查粗体的每个字形。
 
 ```sh
 pip install -r requirements.txt
@@ -90,8 +106,10 @@ uv run --with-requirements requirements.txt python build.py
 脚本做三件事：
 
 1. 把底本下载到 `cache/`，并校验 SHA-256。下载地址都固定在具体的版本上：思源宋体的 tag `2.003R`、思源黑体的 tag `2.005R`、霞鹜文楷 GB 轻便版的 Release `v1.530`、朱雀仿宋的 Release `v0.212`。
-2. 转换轮廓（宋体和黑体）或调整字形（楷体和仿宋）、改名，然后逐项和底本比较。
-3. 全部检查通过后，把六个字体文件、`OFL.txt` 和 `SHA256SUMS` 写到 `dist/`。
+2. 转换轮廓（宋体和黑体）或调整字形（楷体和仿宋）、改名，然后逐项和底本比较。楷体和仿宋的粗体在调整之后再加粗笔画，并和同一款的常规体比较。
+3. 全部检查通过后，把八个字体文件、`OFL.txt` 和 `SHA256SUMS` 写到 `dist/`。
+
+`--jobs` 指定使用的进程数，默认是 CPU 的核数，最多八个。四个进程时整个构建大约需要六分钟，其中大部分花在两款粗体上。
 
 同一版本的脚本和依赖，重复构建得到的文件逐字节相同。
 
@@ -122,6 +140,16 @@ uv run --with-requirements requirements.txt python build.py
 - 调整后，GB 2312 一级汉字的墨迹重心平均高度与基准相差不超过 1.5 个单位。
 - 带有附加符号锚点的字形不在调整范围内。
 
+楷体和仿宋的粗体（与同一款的常规体比较，常规体已经通过上面的检查）：
+
+- 除了轮廓、度量、名称和 `OS/2` 以外的表逐字节相同，包括码位映射、`GSUB`、`GPOS` 和 `post`。
+- `head`、`hhea`、`vhea`、`maxp`、`OS/2` 中的数值相同，例外只有由轮廓推算出来的极值和标识粗体的几个字段；这几个字段必须是预期的值。
+- 名称记录里只有子族名、全名、PostScript 名、唯一标识和描述不同。
+- 字形的数量相同；每个字形的步进宽度相同，竖排原点相同，左边距等于轮廓的 `xMin`；复合字形引用的部件和偏移相同。
+- **每个字形的形状**：理想的结果是常规体的轮廓向外推出加粗量的一半。把常规体和粗体的字形都画成每个字体单位一个像素的位图，量出三个距离：粗体的墨迹超出理想轮廓多远，理想轮廓以内缺墨的地方离轮廓多远，粗体轮廓上的点超出理想轮廓多远（用来发现细到画不出墨迹的尖刺）。三者都不得超过 2 个单位。正常的字形在 1.5 个单位以内，这点偏差来自取整、曲线转换和位图的精度；Skia 算错的字形大多超出 10 个单位。
+- 上一项不合格的字形用 Clipper 重算，然后重新测量；仍有不合格的，这款字体不输出。
+- GB 2312 一级汉字的墨量是常规体的 149%，允许相差 1 个百分点。
+
 标点：
 
 - U+2014 的新字形是预期的矩形，步进宽度和竖排原点与 U+2015 的字形相同。
@@ -143,11 +171,11 @@ uv run --with-requirements requirements.txt python build.py
 
 推送名为 `v<版本号>` 的 tag（例如 `v0.130`）后，`build` 工作流会：
 
-1. 构建并核对六个字体。tag 与 `VERSION` 不一致时构建失败。
+1. 构建并核对八个字体。tag 与 `VERSION` 不一致时构建失败。
 2. 用刚构建的字体排版文档 `yinshui.pdf`，再打出 CTAN 的压缩包 `yinshui-<版本号>-ctan.zip`。
 3. 把字体、`OFL.txt`、`SHA256SUMS` 和压缩包发布成 GitHub 的**预发布版**（prerelease）。
 
-压缩包里只有一层目录 `yinshui/`，内容是六个字体、`README.md`（英文，取自 [`ctan/README.md`](ctan/README.md)）、`yinshui.pdf` 和它的源文件、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。每次推送和每个 PR 也会走到打包这一步，所以文档排不出来或压缩包不合规，在打 tag 之前就能发现。
+压缩包里只有一层目录 `yinshui/`，内容是八个字体、`README.md`（英文，取自 [`ctan/README.md`](ctan/README.md)）、`yinshui.pdf` 和它的源文件、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。每次推送和每个 PR 也会走到打包这一步，所以文档排不出来或压缩包不合规，在打 tag 之前就能发现。
 
 ### 第二步：上传 CTAN
 
@@ -188,6 +216,6 @@ python ctan.py submit --archive dist/yinshui-0.130-ctan.zip --version 0.130 \
   - 思源宋体、思源黑体的版权属于 Adobe，保留字体名是“Source”。
   - 霞鹜文楷 GB 轻便版的版权属于 LXGW 和 The Klee Project Authors，保留字体名是“霞鹜”“霞鶩”“落霞孤鹜”“落霞孤鶩”和“LXGW”。
   - 朱雀仿宋的版权属于 Zhejiang JadeFoci（璇玑造字），它的西文和符号取自 Alegreya，版权属于 The Alegreya Project Authors。
-  - 朱雀仿宋目前是预发布版，上游请求在正式版发布前不要大量传播非朱雀团队修改字形设计的版本。饮水朱雀仿宋只为配合 ctex 的排版调整中文字形的位置和大小，并让 U+22EF 使用省略号字形的副本，没有新设计或替换的字形；这一用途已于 2026 年 11 月征得璇玑造字同意。按照他们的要求，与上游的关系和具体改动写在上文“楷体和仿宋：调整中文字形的位置和大小”和“破折号和省略号”两节，字体 `name` 表的描述字段里也有同样的说明。
+  - 朱雀仿宋目前是预发布版，上游请求在正式版发布前不要大量传播非朱雀团队修改字形设计的版本。饮水朱雀仿宋只为配合 ctex 的排版调整中文字形的位置和大小，并让 U+22EF 使用省略号字形的副本，没有新设计或替换的字形；这一用途已于 2026 年 11 月征得璇玑造字同意。它的粗体由调整后的常规体把笔画均匀加粗而成，相当于把排版时的伪粗体预先算好，不是另行设计的字形。按照他们的要求，与上游的关系和具体改动写在上文“楷体和仿宋：调整中文字形的位置和大小”“楷体和仿宋的粗体：加粗常规体的笔画”和“破折号和省略号”三节，字体 `name` 表的描述字段里也有同样的说明。
   - 在饮水字体的基础上再修改并发布时，同样不能使用上述保留字体名。
 - **构建脚本、打包脚本和文档**：Apache License 2.0，见 [`LICENSE`](LICENSE)。

@@ -21,17 +21,20 @@ Lite and Zhuque Fangsong, which already have TrueType outlines; their CJK
 glyphs are moved up and their ideographs and kana are slightly enlarged, so
 that they sit at the same height as the glyphs of Yinshui Song and come closer
 to them in size. A few changes make the em dash and the ellipsis come out the
-same under every TeX engine. All fonts are renamed. Every result is checked
-against its source font and is written to the output directory only if all
-checks pass.
+same under every TeX engine. The bold fonts of Yinshui WenKai and Yinshui
+ZhuqueFang are synthesised: the strokes of the regular fonts are thickened.
+All fonts are renamed. Every result is checked against its source font and is
+written to the output directory only if all checks pass.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
+import ctypes
 import hashlib
 import io
+import math
 import os
 import shutil
 import sys
@@ -45,8 +48,14 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+import cv2
+import freetype
+import numpy as np
+import pathops
+import pyclipper
 from fontTools.misc.roundTools import otRound
 from fontTools.pens.areaPen import AreaPen
+from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import RecordingPen
@@ -59,7 +68,7 @@ from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 # Version of the Yinshui fonts, written to the name table and to head.fontRevision.
-VERSION = "0.130"
+VERSION = "0.140"
 
 # Maximum distance, in font units, between a cubic curve of the source font and
 # the quadratic spline that replaces it. Coordinates are rounded to integers
@@ -85,12 +94,18 @@ UNTOUCHED_TABLES = ("BASE", "GDEF", "GPOS")
 # change only if a glyph is added for the punctuation.
 ADJUSTED_TABLES = ("glyf", "loca", "hmtx", "vmtx", "head", "hhea", "vhea", "maxp", "name", "OS/2", "post")
 PUNCTUATION_TABLES = ("cmap", "GSUB")
+# The tables in which an emboldened font differs from the regular font of its
+# family, and those among them that depend on the outlines.
+OUTLINE_TABLES = ("glyf", "loca", "hmtx", "vmtx", "head", "hhea", "vhea", "maxp")
+EMBOLDENED_TABLES = (*OUTLINE_TABLES, "name", "OS/2")
 
 # Name IDs whose text is kept as it is: copyright, subfamily, trademark,
 # designer, designer URL, license description, license URL, typographic
 # subfamily and sample text. Names of OpenType features (256 and above) are
-# kept as well.
+# kept as well. The subfamily names of an emboldened font are the exception.
 KEPT_NAME_IDS = (0, 2, 7, 9, 12, 13, 14, 17, 19)
+SUBFAMILY_NAME_IDS = (2, 17)
+FULL_NAME_ID = 4
 # Name IDs in which the family name of the source font is replaced.
 FAMILY_NAME_IDS = (1, 4, 16, 18, 21)
 # Name IDs that present the font name to users. None of them may contain the
@@ -153,6 +168,49 @@ SCALED_RANGES = (
 )
 
 
+# Synthesised bold. LXGW WenKai GB Lite and Zhuque Fangsong have no bold weight
+# that suits; the bold fonts of Yinshui WenKai and Yinshui ZhuqueFang are the
+# regular fonts with every stroke thickened by Font.embolden units. The
+# outline moves outwards by half that distance, with round corners, which is
+# the shape a PDF viewer paints for fake bold (fill and stroke). The amounts
+# are chosen so that the GB 2312 level-1 hanzi have BOLD_INK times the ink of
+# the regular font, as in Yinshui Song and Yinshui Hei (1.489 and 1.492).
+REGULAR = "Regular"
+BOLD_INK = 1.49
+BOLD_INK_TOLERANCE = 0.01
+# Skia computes the thickened outline, and gets a few dozen glyphs per font
+# wrong: a counter is filled, or a part stays thin. So every glyph is measured
+# against the regular outline moved outwards, and may stray from it by at most
+# MAX_STRAY units. Sound glyphs stray by up to 1.5 units, from rounding, from
+# the conversion of curves and from measuring on a bitmap; a glyph that Skia
+# gets wrong strays by more than 2 units, and most of them by more than 10.
+MAX_STRAY = 2
+# The glyphs that fail are computed again with Clipper, which offsets polygons
+# with whole-number coordinates and does not fail on particular shapes. It
+# returns straight pieces only, so several times as many points as Skia, which
+# is why it is not used for all glyphs. Curves are cut into pieces at most
+# CLIPPER_FLATNESS units off, round corners into pieces at most CLIPPER_ARC
+# units off; one font unit is CLIPPER_SCALE Clipper units.
+CLIPPER_SCALE = 256
+CLIPPER_FLATNESS = 0.05
+CLIPPER_ARC = 0.1
+# The glyphs are measured on bitmaps of one pixel per font unit, which reach
+# RASTER_MARGIN units beyond the thickened regular glyph. Where the ink of the
+# bold glyph seems to go more than RECHECK units too far, the glyph is measured
+# again FINE times finer, with the regular outline drawn as polylines at most
+# RASTER_FLATNESS units off.
+RASTER_FLAGS = freetype.FT_LOAD_NO_HINTING | freetype.FT_LOAD_NO_BITMAP | freetype.FT_LOAD_RENDER
+RASTER_MARGIN = 64
+RASTER_FLATNESS = 0.1
+RECHECK = 1.5
+FINE = 4
+MEASURE_CHUNK = 500  # glyphs measured by one task
+# OS/2.fsSelection bits and the PANOSE weight of a bold font.
+FS_BOLD, FS_REGULAR = 0x20, 0x40
+PANOSE_BOLD = 8
+# The number of processes is set on the command line; OpenCV adds no threads.
+cv2.setNumThreads(1)
+
 # Punctuation. Engines that do not apply OpenType features (pdfTeX, dvipdfmx
 # with TFM-based fonts, upTeX) show the glyph that cmap gives, so cmap has to
 # give the form that suits Chinese text.
@@ -192,6 +250,9 @@ class Font:
     url: str  # download URL of the source font, or of a zip archive that holds it
     sha256: str  # SHA-256 of the downloaded file
     member: str = ""  # name of the source font inside the archive, if the URL is an archive
+    # Units by which the strokes are thickened. A font with this set is made
+    # from the regular source font and compared with the regular Yinshui font.
+    embolden: float = 0.0
 
     @property
     def download_name(self) -> str:
@@ -200,6 +261,10 @@ class Font:
     @property
     def source_name(self) -> str:
         return self.member or self.download_name
+
+    @property
+    def upstream_style(self) -> str:
+        return REGULAR if self.embolden else self.style
 
     @property
     def ps_name(self) -> str:
@@ -292,11 +357,26 @@ FONTS = (
         "8a07213b51a7c5a61d7ce192728f21483cdbbcb9c74cedf461c57ab35a762d45",
     ),
     Font(
+        WENKAI,
+        "Bold",
+        WENKAI_GB_LITE + "LXGWWenKaiGBLite-Regular.ttf",
+        "8a07213b51a7c5a61d7ce192728f21483cdbbcb9c74cedf461c57ab35a762d45",
+        embolden=27.4,
+    ),
+    Font(
         ZHUQUE,
         "Regular",
         ZHUQUE_FANGSONG + "ZhuqueFangsong-v0.212.zip",
         "bb8b661a7643d2296a72d9d10530a00949419c4e527fb61783f73c2ba1a8c062",
         member="ZhuqueFangsong-Regular.ttf",
+    ),
+    Font(
+        ZHUQUE,
+        "Bold",
+        ZHUQUE_FANGSONG + "ZhuqueFangsong-v0.212.zip",
+        "bb8b661a7643d2296a72d9d10530a00949419c4e527fb61783f73c2ba1a8c062",
+        member="ZhuqueFangsong-Regular.ttf",
+        embolden=23.4,
     ),
 )
 
@@ -402,7 +482,7 @@ def rename(font: TTFont, spec: Font, changes: list[str]) -> None:
     fam = spec.family
     changes = [*changes, "the font is renamed"]
     description = (
-        f"{fam.name} {spec.style} is a Modified Version of {fam.upstream} {spec.style} "
+        f"{fam.name} {spec.style} is a Modified Version of {fam.upstream} {spec.upstream_style} "
         f"{fam.upstream_version} by {fam.upstream_author}: {', '.join(changes[:-1])}, and {changes[-1]}. "
         f"Built by {MANUFACTURER} ({PROJECT_URL})."
     )
@@ -412,10 +492,17 @@ def rename(font: TTFont, spec: Font, changes: list[str]) -> None:
             raise BuildError(f"{spec.source_name}: unexpected name record {record!r}")
         text = record.toUnicode()
         name_id = record.nameID
+        if spec.embolden and name_id in SUBFAMILY_NAME_IDS:
+            if text != REGULAR:
+                raise BuildError(f"{spec.source_name}: name ID {name_id} is {text!r}, expected {REGULAR!r}")
+            record.string = spec.style
+            continue
         if name_id in KEPT_NAME_IDS or name_id >= 256:
             continue
         if name_id in FAMILY_NAME_IDS:
             text = text.replace(fam.upstream, fam.name).replace(fam.upstream_zh, fam.name_zh)
+            if spec.embolden and name_id == FULL_NAME_ID:
+                text = f"{text.removesuffix(' ' + REGULAR)} {spec.style}"
         elif name_id == 3:  # unique identifier
             text = f"{VERSION};{spec.ps_name}"
         elif name_id == 5:  # version string
@@ -587,6 +674,329 @@ def adjust_glyphs(font: TTFont, classes: dict[str, str], adjustment: Adjustment)
             vmtx[name] = (vmtx[name][0], vmtx[name][1] + old_y_max[name] - glyph.yMax)
 
 
+class PolylinePen(BasePen):
+    """Collects the contours of a TrueType glyph as closed polylines.
+
+    The polylines are at most `flatness` units off the curves.
+    """
+
+    def __init__(self, glyph_set, flatness: float) -> None:
+        super().__init__(glyph_set)
+        self.flatness = flatness
+        self.contours: list[list[tuple[float, float]]] = []
+
+    def _moveTo(self, pt):
+        self.contours.append([pt])
+
+    def _lineTo(self, pt):
+        self.contours[-1].append(pt)
+
+    def _qCurveToOne(self, control, end):
+        start = self.contours[-1][-1]
+        bend = math.hypot(start[0] - 2 * control[0] + end[0], start[1] - 2 * control[1] + end[1])
+        steps = max(1, math.ceil(math.sqrt(bend / (4 * self.flatness))))
+        for step in range(1, steps + 1):
+            t = step / steps
+            a, b, c = (1 - t) ** 2, 2 * t * (1 - t), t * t
+            self.contours[-1].append(
+                (a * start[0] + b * control[0] + c * end[0], a * start[1] + b * control[1] + c * end[1])
+            )
+
+
+def skia_outline(glyph_set, name: str, amount: float) -> Glyph | None:
+    """Return a glyph with its strokes thickened by `amount` units, computed by Skia.
+
+    Returns None where Skia reports that it cannot compute the outline.
+    """
+    path = pathops.Path()
+    glyph_set[name].draw(path.getPen())
+    stroke = pathops.Path(path)
+    stroke.stroke(amount, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    # Round joins are conic sections, which the union cannot handle.
+    stroke.convertConicsToQuads()
+    try:
+        # The stroke of a dense glyph overlaps itself; merged with the glyph as
+        # it is, parts of some glyphs go missing.
+        stroke = pathops.simplify(stroke, fix_winding=True)
+        merged = pathops.op(path, stroke, pathops.PathOp.UNION, fix_winding=True)
+    except pathops.PathOpsError:
+        return None
+    pen = TTGlyphPen(None)
+    # Skia returns outer contours counter-clockwise, TrueType outlines run clockwise.
+    merged.draw(Cu2QuPen(pen, MAX_ERR, reverse_direction=True))
+    return pen.glyph()
+
+
+def clipper_outline(glyph_set, name: str, amount: float) -> Glyph:
+    """Return a glyph with its strokes thickened by `amount` units, computed by Clipper."""
+    pen = PolylinePen(glyph_set, CLIPPER_FLATNESS)
+    glyph_set[name].draw(pen)
+    paths = [[(otRound(x * CLIPPER_SCALE), otRound(y * CLIPPER_SCALE)) for x, y in contour] for contour in pen.contours]
+    clipper = pyclipper.Pyclipper()
+    clipper.AddPaths(paths, pyclipper.PT_SUBJECT, True)
+    filled = clipper.Execute(pyclipper.CT_UNION, pyclipper.PFT_NONZERO, pyclipper.PFT_NONZERO)
+    offset = pyclipper.PyclipperOffset(2, CLIPPER_ARC * CLIPPER_SCALE)
+    offset.AddPaths(filled, pyclipper.JT_ROUND, pyclipper.ET_CLOSEDPOLYGON)
+    out = TTGlyphPen(None)
+    for path in offset.Execute(amount / 2 * CLIPPER_SCALE):
+        points: list[tuple[int, int]] = []
+        for x, y in path:
+            point = (otRound(x / CLIPPER_SCALE), otRound(y / CLIPPER_SCALE))
+            if not points or point != points[-1]:
+                points.append(point)
+        if len(points) > 1 and points[0] == points[-1]:
+            points.pop()
+        if len(points) < 3:
+            continue
+        # Clipper returns outer contours counter-clockwise and holes clockwise;
+        # TrueType outlines run the other way.
+        points.reverse()
+        out.moveTo(points[0])
+        for point in points[1:]:
+            out.lineTo(point)
+        out.closePath()
+    return out.glyph()
+
+
+def embolden_glyphs(font: TTFont, regular: TTFont, amount: float, outline, indices=None) -> None:
+    """Give simple glyphs of `font` the outlines of `regular` with strokes thickened by `amount` units.
+
+    `regular` has the same glyphs in the same order, and can be `font` itself.
+    `outline` is skia_outline or clipper_outline; where it returns None, the
+    glyph stays as it is. All simple glyphs are replaced, or those with the
+    given glyph IDs. Composite glyphs change with their components. The
+    advances and the vertical origins stay as they are.
+    """
+    order, regular_order = font.getGlyphOrder(), regular.getGlyphOrder()
+    glyf, regular_glyf = font["glyf"], regular["glyf"]
+    hmtx = font["hmtx"].metrics
+    vmtx = font["vmtx"].metrics if "vmtx" in font else None
+    drawn = [name for name in order if glyf[name].numberOfContours != 0]
+    old_y_max = {name: glyf[name].yMax for name in drawn}
+    regular_glyphs = regular.getGlyphSet()
+    for index in range(len(order)) if indices is None else indices:
+        name, regular_name = order[index], regular_order[index]
+        if regular_glyf[regular_name].numberOfContours <= 0:  # empty or composite
+            continue
+        if regular_glyf[regular_name].program.getBytecode():
+            raise BuildError(f"glyph {name} has instructions, which a new outline would invalidate")
+        glyph = outline(regular_glyphs, regular_name, amount)
+        if glyph is not None:
+            glyf[name] = glyph
+    drawn = [name for name in drawn if glyf[name].numberOfContours != 0]
+    for name in drawn:
+        glyph = glyf[name]
+        glyph.recalcBounds(glyf)
+        # head.flags bit 1 states that the left side bearing equals xMin.
+        hmtx[name] = (hmtx[name][0], glyph.xMin)
+        if vmtx is not None:
+            vmtx[name] = (vmtx[name][0], vmtx[name][1] + old_y_max[name] - glyph.yMax)
+
+
+def mark_bold(font: TTFont) -> None:
+    """Set the fields by which applications recognise a bold font."""
+    os2 = font["OS/2"]
+    os2.usWeightClass = 700
+    os2.fsSelection = (os2.fsSelection | FS_BOLD) & ~FS_REGULAR
+    os2.panose.bWeight = PANOSE_BOLD
+    font["head"].macStyle |= 1
+
+
+def save_changed(font: TTFont, origin: Path, tags, target: Path) -> None:
+    """Save `font`, which was read from `origin` and differs from it in the tables `tags`.
+
+    Saving a font compiles every table that has been loaded, and compiling
+    OS/2 loads cmap. To keep all other tables byte for byte, the changed tables
+    are compiled in memory and carried over, as raw data, to a fresh copy of
+    the font at `origin`.
+    """
+    scratch = io.BytesIO()
+    font.save(scratch)
+    scratch.seek(0)
+    compiled = TTFont(scratch)
+    result = TTFont(origin, recalcBBoxes=False, recalcTimestamp=False)
+    for tag in tags:
+        if tag in compiled:
+            table = DefaultTable(tag)
+            table.data = compiled.reader[tag]
+            result[tag] = table
+    if SIGNATURE_TABLE in result:
+        del result[SIGNATURE_TABLE]
+    # `result` reads its tables from `origin` while it is saved.
+    partial = target.with_name(target.name + ".tmp")
+    result.save(partial)
+    result.close()
+    partial.replace(target)
+
+
+def redo_glyphs(regular_path: Path, target: Path, amount: float, indices: list[int]) -> tuple[int, list[int]]:
+    """Replace glyphs of the emboldened font at `target` by outlines that Clipper computes.
+
+    Returns the number of outlines replaced, and the IDs of the glyphs that
+    changed: those given and the composite glyphs that use them.
+    """
+    font = TTFont(target, recalcTimestamp=False)
+    for tag in OUTLINE_TABLES:
+        font.get(tag)  # loads the table; one that is not loaded is not computed again from the new outlines
+    embolden_glyphs(font, TTFont(regular_path), amount, clipper_outline, indices)
+    glyf, order = font["glyf"], font.getGlyphOrder()
+    replaced = {order[index] for index in indices if not glyf[order[index]].isComposite()}
+    changed = set(indices)
+    for index, name in enumerate(order):
+        if glyf[name].isComposite() and replaced & set(glyf[name].getComponentNames(glyf)):
+            changed.add(index)
+    save_changed(font, target, OUTLINE_TABLES, target)
+    font.close()
+    return len(replaced), sorted(changed)
+
+
+def glyph_bitmap(face, index: int):
+    """Return the ink of a glyph and the pixel coordinates of its left and top edges, or None if there is no ink."""
+    face.load_glyph(index, RASTER_FLAGS)
+    raw = face.glyph.bitmap._FT_Bitmap
+    if not raw.rows or not raw.width:
+        return None
+    # Read straight from the memory of FreeType: freetype-py hands out the
+    # buffer as a list of numbers, which takes longer to build than all the rest.
+    buffer = np.ctypeslib.as_array(ctypes.cast(raw.buffer, ctypes.POINTER(ctypes.c_ubyte)), (raw.rows, raw.pitch))
+    return buffer[:, : raw.width] >= 128, face.glyph.bitmap_left, face.glyph.bitmap_top
+
+
+def outline_points(glyf, name: str):
+    """Return the points of a glyph that lie on its outline: the on-curve points and the implied ones."""
+    coordinates, end_points, flags = glyf[name].getCoordinates(glyf)
+    points, start = [], 0
+    for end in end_points:
+        count = end - start + 1
+        for offset in range(count):
+            a, b = start + offset, start + (offset + 1) % count
+            if flags[a] & 1:
+                points.append(coordinates[a])
+            elif not flags[b] & 1:
+                points.append(
+                    ((coordinates[a][0] + coordinates[b][0]) / 2, (coordinates[a][1] + coordinates[b][1]) / 2)
+                )
+        start = end + 1
+    return np.array(points, dtype=float).reshape(-1, 2)
+
+
+def pixel_distance(distance) -> float:
+    # The distance between two pixel centres is the root of a whole number.
+    # OpenCV returns it as a 32-bit float whose last bit varies from run to run.
+    return round(float(distance) ** 2) ** 0.5
+
+
+def measure_glyph(faces, glyph_set, glyf, names, index: int, radius: float, scale: int, with_outline: bool):
+    """Measure how far a glyph of an emboldened font strays from the ideal outline.
+
+    The ideal outline lies `radius` units outside the regular outline. `faces`
+    are the regular and the bold font, set to `scale` pixels per font unit;
+    `glyph_set` and `glyf` are those of the regular and of the bold font, and
+    `names` holds the glyph name in each. Returns None if the regular glyph has
+    no ink, and otherwise
+
+    - how far outside the ideal outline the bold glyph has ink,
+    - how far inside the ideal outline it lacks ink,
+    - how far outside the ideal outline a point of its contours lies, which
+      finds a spike too thin to leave ink,
+
+    each at its worst place and in font units, followed by the ink of the
+    regular and of the bold glyph in square units.
+    """
+    thin = glyph_bitmap(faces[0], index)
+    if thin is None:
+        return None
+    regular_ink = int(thin[0].sum()) / scale**2
+    thick = glyph_bitmap(faces[1], index)
+    points = outline_points(glyf, names[1]) * scale
+    if thick is None or not len(points):
+        return 0.0, radius, 0.0, regular_ink, 0.0
+    bold_ink = int(thick[0].sum()) / scale**2
+    # The canvas is the regular ink with a margin. Whatever the bold glyph has
+    # beyond it is at least that far from the regular ink; the canvas does not
+    # grow with it, so that a long spike costs no memory.
+    margin = (math.ceil(radius) + RASTER_MARGIN) * scale
+    x0, x1 = thin[1] - margin, thin[1] + thin[0].shape[1] + margin
+    y0, y1 = thin[2] - thin[0].shape[0] - margin, thin[2] + margin
+    left, right = min(thick[1], points[:, 0].min()), max(thick[1] + thick[0].shape[1], points[:, 0].max())
+    bottom, top = min(thick[2] - thick[0].shape[0], points[:, 1].min()), max(thick[2], points[:, 1].max())
+    beyond = max(x0 - left, right - x1, y0 - bottom, top - y1, 0)
+    canvas = np.zeros((2, y1 - y0, x1 - x0), dtype=bool)
+    for layer, (pixels, pixels_left, pixels_top) in enumerate((thin, thick)):
+        row, column = max(y1 - pixels_top, 0), max(pixels_left - x0, 0)
+        cut = pixels[max(pixels_top - y1, 0) :, max(x0 - pixels_left, 0) :][: y1 - y0 - row, : x1 - x0 - column]
+        canvas[layer, row : row + cut.shape[0], column : column + cut.shape[1]] = cut
+    # The distance of every pixel to the regular ink, between pixel centres;
+    # the edge of the ink is half a pixel closer.
+    ground = (~canvas[0]).astype(np.uint8)
+    distance = cv2.distanceTransform(ground, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    edge = 0.5 + radius * scale
+    gaps = ~canvas[1] & (distance < edge)
+    missing = edge - pixel_distance(distance[gaps].min()) if gaps.any() else 0.0
+    if with_outline:
+        # An outline can have parts without area, such as a contour that runs
+        # out to a point and back. They leave no ink, but are thickened like
+        # any other edge, so the regular outline counts as regular ink here.
+        pen = PolylinePen(glyph_set, RASTER_FLATNESS)
+        glyph_set[names[0]].draw(pen)
+        for contour in pen.contours:
+            line = np.floor(np.array(contour) * scale).astype(np.int32)
+            line[:, 0], line[:, 1] = line[:, 0] - x0, y1 - 1 - line[:, 1]
+            cv2.polylines(ground, [line], True, 0)
+        distance = cv2.distanceTransform(ground, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    columns = np.clip(np.floor(points[:, 0]).astype(int) - x0, 0, x1 - x0 - 1)
+    rows = np.clip(y1 - 1 - np.floor(points[:, 1]).astype(int), 0, y1 - y0 - 1)
+    extra = max(pixel_distance(distance[canvas[1]].max()) - edge, 0.0)
+    point = max(pixel_distance(distance[rows, columns].max()) - edge, 0.0)
+    if beyond:
+        extra = point = max(extra, point, beyond + margin - radius * scale)
+    return extra / scale, missing / scale, point / scale, regular_ink, bold_ink
+
+
+def measure_chunk(job: tuple[Path, Path, float, list[int]]) -> list[tuple[int, float, float, float]]:
+    """Measure some glyphs of an emboldened font against the regular font.
+
+    Returns (glyph ID, stray, regular ink, bold ink) for every glyph with ink
+    in the regular font. The stray is the largest of the three distances that
+    measure_glyph returns.
+    """
+    regular_path, bold_path, amount, indices = job
+    regular, bold = TTFont(regular_path, lazy=True), TTFont(bold_path, lazy=True)
+    if regular["head"].unitsPerEm != UNITS_PER_EM or bold["head"].unitsPerEm != UNITS_PER_EM:
+        raise BuildError(f"expected {UNITS_PER_EM} units per em")
+    orders = regular.getGlyphOrder(), bold.getGlyphOrder()
+    glyph_set, glyf = regular.getGlyphSet(), bold["glyf"]
+    coarse = freetype.Face(str(regular_path)), freetype.Face(str(bold_path))
+    fine = freetype.Face(str(regular_path)), freetype.Face(str(bold_path))
+    for face in coarse:
+        face.set_pixel_sizes(0, UNITS_PER_EM)
+    for face in fine:
+        face.set_pixel_sizes(0, UNITS_PER_EM * FINE)
+    result = []
+    for index in indices:
+        names = orders[0][index], orders[1][index]
+        found = measure_glyph(coarse, glyph_set, glyf, names, index, amount / 2, 1, False)
+        if found is None:
+            continue
+        extra, missing, point, regular_ink, bold_ink = found
+        if max(extra, point) > RECHECK:
+            # A line drawn into a bitmap reaches up to a pixel beyond the outline, hence the finer bitmap.
+            again = measure_glyph(fine, glyph_set, glyf, names, index, amount / 2, FINE, True)
+            extra, missing, point = again[0], max(missing, again[1]), again[2]
+        result.append((index, max(extra, missing, point), regular_ink, bold_ink))
+    return result
+
+
+def measure(pool, regular_path: Path, bold_path: Path, amount: float, indices: list[int]) -> dict[int, tuple]:
+    """Measure glyphs of an emboldened font; returns {glyph ID: (stray, regular ink, bold ink)}."""
+    chunks = [indices[start : start + MEASURE_CHUNK] for start in range(0, len(indices), MEASURE_CHUNK)]
+    measured = {}
+    for rows in pool.map(measure_chunk, [(regular_path, bold_path, amount, chunk) for chunk in chunks]):
+        for index, stray, regular_ink, bold_ink in rows:
+            measured[index] = (stray, regular_ink, bold_ink)
+    return measured
+
+
 def encoded_glyphs(font: TTFont) -> set[str]:
     """Return the glyphs that have a code point or a variation sequence."""
     names = set()
@@ -754,6 +1164,13 @@ def convert(spec: Font, source: Path, target: Path) -> None:
             f"the CJK glyphs are moved up by {adjustment.shift} units",
             f"the ideographs and kana are scaled by {adjustment.scale:g}",
         ]
+        if spec.embolden:
+            # Where Skia fails, the glyph keeps its regular outline. Such a
+            # glyph does not pass the measurement that follows, like the glyphs
+            # that Skia gets wrong, and is computed again by redo_glyphs.
+            embolden_glyphs(font, font, spec.embolden, skia_outline)
+            mark_bold(font)
+            changes.append(f"the strokes are thickened by {spec.embolden:g} units")
     else:
         raise BuildError(f"{spec.source_name}: no adjustment is defined for this TrueType font")
     punctuation = fix_punctuation(font, reference, spec)
@@ -764,23 +1181,7 @@ def convert(spec: Font, source: Path, target: Path) -> None:
         font.save(target)
         return
 
-    # Saving a font compiles every table that has been loaded, and compiling
-    # OS/2 loads cmap. To keep all other tables byte for byte, the changed
-    # tables are compiled in memory and carried over, as raw data, to a fresh
-    # copy of the source font.
-    scratch = io.BytesIO()
-    font.save(scratch)
-    scratch.seek(0)
-    compiled = TTFont(scratch)
-    result = TTFont(source, recalcBBoxes=False, recalcTimestamp=False)
-    for tag in ADJUSTED_TABLES + (PUNCTUATION_TABLES if punctuation else ()):
-        if tag in compiled:
-            table = DefaultTable(tag)
-            table.data = compiled.reader[tag]
-            result[tag] = table
-    if SIGNATURE_TABLE in result:
-        del result[SIGNATURE_TABLE]
-    result.save(target)
+    save_changed(font, source, ADJUSTED_TABLES + (PUNCTUATION_TABLES if punctuation else ()), target)
 
 
 def table_fields(table) -> dict:
@@ -832,7 +1233,9 @@ def verify_identity(spec: Font, src: TTFont, out: TTFont, check) -> None:
     check(set(out_names) - set(src_names) <= {(10, 0x0409)}, "an unexpected name record was added")
     for key, text in out_names.items():
         name_id = key[0]
-        if name_id in KEPT_NAME_IDS or name_id >= 256:
+        if spec.embolden and name_id in SUBFAMILY_NAME_IDS:
+            check(text == spec.style, f"name ID {name_id} is {text!r}")
+        elif name_id in KEPT_NAME_IDS or name_id >= 256:
             check(text == src_names.get(key), f"name ID {name_id} changed")
         if name_id in FONT_NAME_IDS:
             lowered = text.lower()
@@ -1010,18 +1413,22 @@ def verify_converted(src: TTFont, out: TTFont, added: set[int], check) -> str:
     )
 
 
-def hanzi_centre(font: TTFont) -> float:
-    """Return the mean height of the ink centroid of the GB 2312 level-1 hanzi."""
-    # Rows 16 to 55 of GB 2312 hold the 3755 level-1 hanzi; the last five cells of row 55 are empty.
-    level_1 = [
+def level_1_hanzi() -> list[str]:
+    """Return the 3755 level-1 hanzi of GB 2312."""
+    # They fill rows 16 to 55; the last five cells of row 55 are empty.
+    return [
         bytes([row, cell]).decode("gb2312")
         for row in range(0xB0, 0xD8)
         for cell in range(0xA1, 0xFA if row == 0xD7 else 0xFF)
     ]
+
+
+def hanzi_centre(font: TTFont) -> float:
+    """Return the mean height of the ink centroid of the GB 2312 level-1 hanzi."""
     glyph_set = font.getGlyphSet()
     cmap = font.getBestCmap()
     heights = []
-    for character in level_1:
+    for character in level_1_hanzi():
         pen = StatisticsPen(glyphset=glyph_set)
         glyph_set[cmap[ord(character)]].draw(pen)
         heights.append(pen.meanY)
@@ -1107,8 +1514,122 @@ def verify_adjusted(spec: Font, src: TTFont, out: TTFont, added: set[int], check
     )
 
 
-def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], str]:
+def verify_emboldened(spec: Font, regular: TTFont, out: TTFont, measured: dict, redone: int, check) -> str:
+    """Compare an emboldened font with the regular Yinshui font of its family.
+
+    The regular font has passed its own checks against the source font.
+    `measured` comes from measure(); `redone` glyphs were computed by Clipper.
+    """
+    check(set(out.keys()) == set(regular.keys()), f"table set is {sorted(out.keys())}")
+    for tag in sorted(set(out.keys()) - set(EMBOLDENED_TABLES) - {"GlyphOrder"}):
+        check(regular.reader[tag] == out.reader[tag], f"table {tag} differs from the regular font")
+
+    # The skipped fields are extents and maxima derived from the glyphs, and
+    # the fields that mark the font as bold.
+    skipped = {
+        "head": {"checkSumAdjustment", "xMin", "yMin", "xMax", "yMax", "macStyle"},
+        "hhea": {"minLeftSideBearing", "minRightSideBearing", "xMaxExtent"},
+        "vhea": {"minTopSideBearing", "minBottomSideBearing", "yMaxExtent"},
+        "maxp": {"maxPoints", "maxContours", "maxCompositePoints", "maxCompositeContours"},
+        "OS/2": {"usWeightClass", "fsSelection", "panose"},
+    }
+    verify_fields(regular, out, [tag for tag in skipped if tag in regular], skipped, check)
+    os2, regular_os2 = out["OS/2"], regular["OS/2"]
+    check(os2.usWeightClass == 700, f"OS/2.usWeightClass is {os2.usWeightClass}")
+    check(
+        os2.fsSelection == (regular_os2.fsSelection | FS_BOLD) & ~FS_REGULAR,
+        f"OS/2.fsSelection is {os2.fsSelection:#x}",
+    )
+    check(out["head"].macStyle == regular["head"].macStyle | 1, f"head.macStyle is {out['head'].macStyle:#x}")
+    panose, regular_panose = vars(os2.panose), vars(regular_os2.panose)
+    check(
+        panose == {**regular_panose, "bWeight": PANOSE_BOLD},
+        f"OS/2.panose is {panose}",
+    )
+
+    # Names: only the style and what is derived from it differs.
+    names = {(r.nameID, r.langID): r.toUnicode() for r in out["name"].names}
+    regular_names = {(r.nameID, r.langID): r.toUnicode() for r in regular["name"].names}
+    check(set(names) == set(regular_names), "the set of name records differs from the regular font")
+    for key, text in regular_names.items():
+        name_id = key[0]
+        if name_id in SUBFAMILY_NAME_IDS:
+            check(text == REGULAR and names.get(key) == spec.style, f"name ID {name_id} is {names.get(key)!r}")
+        elif name_id == FULL_NAME_ID:
+            expected = f"{text.removesuffix(' ' + REGULAR)} {spec.style}"
+            check(names.get(key) == expected, f"name ID {name_id} is {names.get(key)!r}")
+        elif name_id not in (3, 6, 10):  # unique identifier, PostScript name and description
+            check(names.get(key) == text, f"name ID {name_id} differs from the regular font")
+    check(
+        f"thickened by {spec.embolden:g} units" in (out["name"].getDebugName(10) or ""), "description lacks the amount"
+    )
+
+    # Glyphs: the same glyphs in the same order, with the same advances and
+    # vertical origins. Simple glyphs have new outlines; composite glyphs are
+    # the same compositions as before.
+    order, regular_order = out.getGlyphOrder(), regular.getGlyphOrder()
+    check(len(order) == len(regular_order), "number of glyphs differs from the regular font")
+    glyf, regular_glyf = out["glyf"], regular["glyf"]
+    hmtx, regular_hmtx = out["hmtx"].metrics, regular["hmtx"].metrics
+    vmtx, regular_vmtx = (out["vmtx"].metrics, regular["vmtx"].metrics) if "vmtx" in regular else (None, None)
+    simple = 0
+    for gid, (o, r) in enumerate(zip(order, regular_order)):
+        o_glyph, r_glyph = glyf[o], regular_glyf[r]
+        check(hmtx[o][0] == regular_hmtx[r][0], f"glyph {gid}: advance width changed")
+        if vmtx is not None:
+            check(vmtx[o][0] == regular_vmtx[r][0], f"glyph {gid}: advance height changed")
+        check(o_glyph.isComposite() == r_glyph.isComposite(), f"glyph {gid}: composite structure changed")
+        if r_glyph.numberOfContours == 0:
+            check(o_glyph.numberOfContours == 0, f"glyph {gid}: an empty glyph has an outline")
+            check(hmtx[o] == regular_hmtx[r], f"glyph {gid}: left side bearing of an empty glyph changed")
+            check(gid not in measured, f"glyph {gid}: an empty glyph has ink")
+            continue
+        if r_glyph.isComposite() and o_glyph.isComposite():
+            parts = [
+                [(font.getGlyphID(c.glyphName), c.x, c.y, c.flags, getattr(c, "transform", None)) for c in g.components]
+                for font, g in ((out, o_glyph), (regular, r_glyph))
+            ]
+            check(parts[0] == parts[1], f"glyph {gid}: components changed")
+        else:
+            simple += 1
+            check(o_glyph.numberOfContours > 0, f"glyph {gid}: the outline is gone")
+            check(not o_glyph.program.getBytecode(), f"glyph {gid}: has instructions")
+        check(hmtx[o][1] == o_glyph.xMin, f"glyph {gid}: left side bearing is not xMin")
+        if vmtx is not None:
+            check(
+                o_glyph.yMax + vmtx[o][1] == r_glyph.yMax + regular_vmtx[r][1],
+                f"glyph {gid}: vertical origin moved",
+            )
+        # Every glyph with an outline has been measured, and none strays too far.
+        if gid not in measured:
+            check(False, f"glyph {gid}: has no ink at {UNITS_PER_EM} pixels per em, so it was not measured")
+        elif measured[gid][0] > MAX_STRAY:
+            stray = measured[gid][0]
+            check(False, f"glyph {gid}: strays {stray:.2f} units from the thickened regular outline")
+
+    cmap = out.getBestCmap()
+    hanzi = [measured.get(out.getGlyphID(cmap[ord(character)])) for character in level_1_hanzi()]
+    check(None not in hanzi, "a level-1 hanzi was not measured")
+    ink = sum(row[2] for row in hanzi if row) / sum(row[1] for row in hanzi if row)
+    check(
+        abs(ink - BOLD_INK) <= BOLD_INK_TOLERANCE,
+        f"the level-1 hanzi have {ink:.1%} of the regular ink, expected {BOLD_INK:.0%} within {BOLD_INK_TOLERANCE:.0%}",
+    )
+    worst = max((row[0] for row in measured.values()), default=0.0)
+    return (
+        f"{len(order)} glyphs, strokes thickened by {spec.embolden:g} units, {redone} of {simple} outlines computed "
+        f"by Clipper, largest stray {worst:.2f} units, level-1 hanzi have {ink:.1%} of the regular ink"
+    )
+
+
+def verify(
+    spec: Font, source: Path, target: Path, regular: Path | None = None, measured: dict | None = None, redone: int = 0
+) -> tuple[list[str], str]:
     """Compare a Yinshui font with its source font.
+
+    An emboldened font is compared with the regular Yinshui font of its
+    family as well, which is at `regular`; `measured` and `redone` are passed
+    on to verify_emboldened.
 
     Returns the list of failed checks and a summary for the build report.
     """
@@ -1122,7 +1643,9 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], str]:
     out = TTFont(target)
     verify_identity(spec, src, out, check)
     added = verify_punctuation(spec, source, target, check)
-    if "CFF " in src:
+    if spec.embolden:
+        summary = verify_emboldened(spec, TTFont(regular), out, measured or {}, redone, check)
+    elif "CFF " in src:
         summary = verify_converted(src, out, added, check)
     else:
         summary = verify_adjusted(spec, src, out, added, check)
@@ -1131,27 +1654,61 @@ def verify(spec: Font, source: Path, target: Path) -> tuple[list[str], str]:
     return errors, summary
 
 
+def finish(spec: Font, partial: Path, errors: list[str], summary: str) -> str:
+    """Keep a font that passed its checks, and delete one that did not; returns the summary with the file size."""
+    summary = f"{partial.stat().st_size / 1e6:.1f} MB, {summary}"
+    if errors:
+        partial.unlink()
+    else:
+        partial.replace(partial.with_name(spec.file_name))
+    return summary
+
+
 def build_one(job: tuple[Font, Path, Path]) -> tuple[Font, list[str], str, float]:
     spec, source, out_dir = job
     started = time.monotonic()
     partial = out_dir / (spec.file_name + ".part")
     convert(spec, source, partial)
     errors, summary = verify(spec, source, partial)
-    summary = f"{partial.stat().st_size / 1e6:.1f} MB, {summary}"
-    if errors:
-        partial.unlink()
-    else:
-        partial.replace(out_dir / spec.file_name)
-    return spec, errors, summary, time.monotonic() - started
+    return spec, errors, finish(spec, partial, errors, summary), time.monotonic() - started
+
+
+def draft_emboldened(job: tuple[Font, Path, Path]) -> float:
+    """Write an emboldened font with the outlines that Skia computes; returns the seconds it took."""
+    spec, source, out_dir = job
+    started = time.monotonic()
+    convert(spec, source, out_dir / (spec.file_name + ".part"))
+    return time.monotonic() - started
+
+
+def build_emboldened(job: tuple[Font, Path, Path], pool, seconds: float) -> tuple[Font, list[str], str, float]:
+    """Measure the draft of an emboldened font, compute the glyphs that fail again, and verify the result.
+
+    The regular font of the family has to be in the output directory. The
+    glyphs are measured by the processes of `pool`.
+    """
+    spec, source, out_dir = job
+    started = time.monotonic()
+    partial = out_dir / (spec.file_name + ".part")
+    regular = out_dir / f"{spec.family.ps_name}-{REGULAR}.ttf"
+    count = TTFont(partial, lazy=True)["maxp"].numGlyphs
+    measured = measure(pool, regular, partial, spec.embolden, list(range(count)))
+    failed = sorted(index for index, row in measured.items() if row[0] > MAX_STRAY)
+    redone = 0
+    if failed:
+        redone, changed = redo_glyphs(regular, partial, spec.embolden, failed)
+        for index in changed:
+            measured.pop(index, None)
+        measured.update(measure(pool, regular, partial, spec.embolden, changed))
+    errors, summary = verify(spec, source, partial, regular, measured, redone)
+    return spec, errors, finish(spec, partial, errors, summary), seconds + time.monotonic() - started
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cache", type=Path, default=ROOT / "cache", help="directory for downloaded source fonts")
     parser.add_argument("--out", type=Path, default=ROOT / "dist", help="output directory")
-    parser.add_argument(
-        "--jobs", type=int, default=min(len(FONTS), os.cpu_count() or 1), help="fonts built in parallel"
-    )
+    parser.add_argument("--jobs", type=int, default=min(len(FONTS), os.cpu_count() or 1), help="number of processes")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args()
 
@@ -1159,19 +1716,36 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     jobs = [(spec, source, args.out) for spec, source in zip(FONTS, sources)]
-    failed = False
+    plain = [job for job in jobs if not job[0].embolden]
+    emboldened = [job for job in jobs if job[0].embolden]
+    failed: set[str] = set()
     built: list[str] = []
+
+    def report(spec: Font, errors: list[str], summary: str, seconds: float) -> None:
+        print(f"{spec.file_name}: {summary}, {seconds:.0f} s", flush=True)
+        if errors:
+            failed.add(spec.file_name)
+            for message in errors[:20]:
+                print(f"  FAILED: {message}", file=sys.stderr)
+            if len(errors) > 20:
+                print(f"  ... and {len(errors) - 20} more failed checks", file=sys.stderr)
+        else:
+            built.append(spec.file_name)
+
     with ProcessPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for spec, errors, summary, seconds in pool.map(build_one, jobs):
-            print(f"{spec.file_name}: {summary}, {seconds:.0f} s")
-            if errors:
-                failed = True
-                for message in errors[:20]:
-                    print(f"  FAILED: {message}", file=sys.stderr)
-                if len(errors) > 20:
-                    print(f"  ... and {len(errors) - 20} more failed checks", file=sys.stderr)
+        # The drafts take the longest and need nothing from the other fonts.
+        drafts = [pool.submit(draft_emboldened, job) for job in emboldened]
+        for result in pool.map(build_one, plain):
+            report(*result)
+        for job, draft in zip(emboldened, drafts):
+            seconds = draft.result()
+            spec = job[0]
+            partial = args.out / (spec.file_name + ".part")
+            if f"{spec.family.ps_name}-{REGULAR}.ttf" in failed:
+                partial.unlink()
+                report(spec, ["the regular font of the family failed its checks"], "not verified", seconds)
             else:
-                built.append(spec.file_name)
+                report(*build_emboldened(job, pool, seconds))
     if failed:
         return 1
 
