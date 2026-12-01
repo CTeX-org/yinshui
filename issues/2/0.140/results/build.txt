@@ -1,0 +1,25 @@
+python build.py --jobs 4, Yinshui 0.140, Python 3.13.x, on a shared machine with a load of about 8, at low priority
+
+YinshuiSong-Regular.ttf: 34.5 MB, 65535 glyphs converted, bounding boxes within 0.85 units, mean outline offset within 0.26 units, 2 glyphs added for the punctuation, 86 s
+YinshuiSong-Bold.ttf: 34.6 MB, 65535 glyphs converted, bounding boxes within 0.81 units, mean outline offset within 0.26 units, 2 glyphs added for the punctuation, 87 s
+YinshuiHei-Regular.ttf: 21.1 MB, 65535 glyphs converted, bounding boxes within 0.69 units, mean outline offset within 0.42 units, 2 glyphs added for the punctuation, 51 s
+YinshuiHei-Bold.ttf: 20.7 MB, 65535 glyphs converted, bounding boxes within 0.69 units, mean outline offset within 0.27 units, 2 glyphs added for the punctuation, 52 s
+YinshuiWenKai-Regular.ttf: 14.0 MB, 26057 glyphs, 21817 moved and scaled, 2313 moved, hanzi centred at 353.9 -> 380.9 units, 20 s
+YinshuiZhuqueFang-Regular.ttf: 8.7 MB, 13806 glyphs, 11494 moved and scaled, 88 moved, hanzi centred at 337.4 -> 380.4 units, 1 glyph added for the punctuation, 13 s
+YinshuiWenKai-Bold.ttf: 20.6 MB, 26057 glyphs, strokes thickened by 27.4 units, 62 of 26037 outlines computed by Clipper, largest stray 1.47 units, level-1 hanzi have 149.4% of the regular ink, 213 s
+YinshuiZhuqueFang-Bold.ttf: 13.1 MB, 13806 glyphs, strokes thickened by 23.4 units, 14 of 12472 outlines computed by Clipper, largest stray 1.40 units, level-1 hanzi have 149.2% of the regular ink, 1 glyph added for the punctuation, 155 s
+total: 349.95 s wall, 1181.18 s user
+
+SHA256SUMS
+16d57baa70f7f35338c58b767cf51803b94438c0f40b637d0e2965f00ea551a7  OFL.txt
+78aa7446ff757638b5fcec1377c25d2c0a79681212e7a5cd29321c04f6e71445  YinshuiHei-Bold.ttf
+bfd95b753e842b0097bf07c230f52202129373a9a236d5d073b7f6ae2da82fe7  YinshuiHei-Regular.ttf
+3073ada263ed19813fd23236317edaaf9d61eeef20e82463e1aac45a22e65c6c  YinshuiSong-Bold.ttf
+cb01baba7b9bee544c733a5a0a953b8a07c829a7fb7b1951330bb4b583eb2a1f  YinshuiSong-Regular.ttf
+57c5db51a8ce49d9627b03a0d8b4390a7f42f3e47ac7b27bad7d6fcbf9ddc9c7  YinshuiWenKai-Bold.ttf
+cb500bea414110d15c5141e9fe1c3d8a75fbb779f66ed0531c5a84ad60031ead  YinshuiWenKai-Regular.ttf
+67e6c65b782e599f99c3c65b6a254e51ac0fb0f42b22a30375c49b6097b91d14  YinshuiZhuqueFang-Bold.ttf
+89d489222d3acc785038f74e9c5b735a9cd950cf9022444d8c74dcb9ba708d86  YinshuiZhuqueFang-Regular.ttf
+
+Three builds, two with 4 processes and one with 3, gave identical files.
+The six fonts that 0.130 had differ from 0.130 in the version only (head.fontRevision, name IDs 3 and 5).

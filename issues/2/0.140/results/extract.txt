@@ -1,0 +1,12 @@
+line-latex-file.pdf        pdftotext: intact / intact                          MuPDF: intact / intact
+line-latex-now.pdf         pdftotext: 3 spaces added / 4 spaces added          MuPDF: intact / intact
+line-lualatex-code.pdf     pdftotext: intact / intact                          MuPDF: intact / intact
+line-lualatex-file.pdf     pdftotext: intact / intact                          MuPDF: intact / intact
+line-lualatex-now.pdf      pdftotext: intact / intact                          MuPDF: intact / intact
+line-pdflatex-file.pdf     pdftotext: intact / intact                          MuPDF: intact / intact
+line-pdflatex-now.pdf      pdftotext: 1 spaces added / 2 spaces added          MuPDF: intact / intact
+line-uplatex-file.pdf      pdftotext: intact / intact                          MuPDF: intact / intact
+line-uplatex-now.pdf       pdftotext: intact / intact                          MuPDF: intact / intact
+line-xelatex-code.pdf      pdftotext: intact / intact                          MuPDF: intact / intact
+line-xelatex-file.pdf      pdftotext: intact / intact                          MuPDF: intact / intact
+line-xelatex-now.pdf       pdftotext: intact / intact                          MuPDF: intact / intact

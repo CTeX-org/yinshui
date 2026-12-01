@@ -1,0 +1,32 @@
+The check of every glyph of the bold fonts (measure_glyph in build.py; scripts/local_check.py is the same measurement)
+Limit: 2 units. Yinshui 0.140, skia-pathops 0.9.2, pyclipper 1.4.0, FreeType 2.13.2, opencv-python-headless 5.1.0.95.
+
+                                              WenKai Bold (+27.4)   ZhuqueFang Bold (+23.4)
+glyphs with ink                               26040                 13797
+simple glyphs, outlines computed by Skia      26037                 12472
+Skia reported an error (regular outline kept) 1                     2
+glyphs over the limit after Skia              62                    14
+largest stray among the others                1.47 units            1.40 units
+glyphs over the limit after Clipper           0                     0
+ink of the level 1 hanzi of GB 2312           149.4%                149.2%
+points of the outlines replaced by Clipper    23139 -> 109571       4959 -> 13799
+
+Computed by Clipper, WenKai: 㙘 㨘 䏓 庸 廚 廛 撂 斒 栗 棭 樠 澪 灰 炫 焜 窌 納 綈 綠 綡 綫 綵 総 緑 緫 縂 縖 縝 縟 縩 縭 總 繕 繹 蕺 谏
+  賊 邋 鄘 麓 麕 麖 麝 黱 𠀋 𨅔 𫟂 寃 🀞 🀟 🀠 🀡 偠 殰 窫 繉 蛝 豤 鐕 鞎 麉 麚
+  (level 1 hanzi: 庸 撂 栗 灰 麓)
+Computed by Clipper, ZhuqueFang: 崟 擷 束 栻 衮 袜 霖 髌 鳂 龄 𫔍 𫠊 ‒ ｝
+  (level 1 hanzi: 束 袜 霖 龄)
+All of these stray by more than 3 units in the Skia outline, except 鳂 𫔍 ‒ (2.2 to 3.0 units: a pinhole of one
+square unit each).
+
+Time, with 4 processes: the whole build 350 s (1181 s of CPU time); WenKai Bold 213 s, ZhuqueFang Bold 155 s.
+Skia alone, one process: 92 s and 62 s. Measuring: about 18 ms per glyph.
+
+Does the check find defects? Defects put on purpose into Skia outlines of subsets of about 4000 glyphs
+(scripts/inject.py, 300 hanzi per kind and font), found at the limit of 2 units:
+                                      WenKai     ZhuqueFang
+  part missing (contour deleted)      300/300    300/300
+  counter filled (contour deleted)    295/300    298/300
+  notch (point moved 5 to 80 units)   300/300    299/300
+  spike (point moved 5 to 80 units)   298/300    294/300
+  2384 of 2400. The 16 that were not found change the glyph by 0 to 87 square units.

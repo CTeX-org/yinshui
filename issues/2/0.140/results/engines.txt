@@ -1,0 +1,33 @@
+Ink of the bold line (body-line.tex) at 600 dpi in MuPDF, relative to the regular weight
+now = no bold font for Kai and Fangsong; code = fake bold of 0.0274 em (Kai) and 0.0234 em (Fangsong); file = Yinshui 0.140
+  xelatex   now  100.0%  code  148.1%  file  148.3%
+  lualatex  now  100.0%  code  148.0%  file  148.3%
+  pdflatex  now  133.4%  file  148.3%
+  latex     now  133.4%  file  148.3%
+  uplatex   now  100.0%  file  148.3%
+
+Size of the PDFs in bytes
+  line-latex-file.pdf            20614
+  line-latex-now.pdf             16507
+  line-lualatex-code.pdf        181800
+  line-lualatex-file.pdf        185860
+  line-lualatex-now.pdf         181779
+  line-pdflatex-file.pdf         91694
+  line-pdflatex-now.pdf          80060
+  line-uplatex-file.pdf          20592
+  line-uplatex-now.pdf           16411
+  line-xelatex-code.pdf          17694
+  line-xelatex-file.pdf          21783
+  line-xelatex-now.pdf           17682
+  text-latex-file.pdf            85693
+  text-latex-now.pdf             38861
+  text-lualatex-code.pdf        204360
+  text-lualatex-file.pdf        417500
+  text-lualatex-now.pdf         204338
+  text-pdflatex-file.pdf        367919
+  text-pdflatex-now.pdf         176868
+  text-uplatex-file.pdf          85660
+  text-uplatex-now.pdf           37849
+  text-xelatex-code.pdf          77906
+  text-xelatex-file.pdf          88909
+  text-xelatex-now.pdf           39651

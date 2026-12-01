@@ -3,27 +3,30 @@
 % now   what ctex does today with a fontset that has no bold for Kai and Fangsong
 % code  fake bold switched on in the macro layer (XeLaTeX and LuaLaTeX only)
 % file  the emboldened font files YinshuiWenKai-Bold.ttf and YinshuiZhuqueFang-Bold.ttf
+% \KAI and \FANG give the width of the fake bold stroke in hundredths of an em (4 unless defined), so that it can
+% match the amount by which the font files are emboldened.
 \documentclass[fontset=yinshui,zihao=5]{ctexart}
 \usepackage[paperwidth=120mm,paperheight=60mm,margin=4mm]{geometry}
 \pagestyle{empty}
 \parindent=0pt
+\providecommand\KAI{4}\providecommand\FANG{4}
 \makeatletter
 \def\mode@now{now}\def\mode@code{code}\def\mode@file{file}
 \ifdefined\XeTeXrevision
-  % xeCJK; the default EmboldenFactor is 4, a stroke of 0.04 em
+  % xeCJK; a factor of 4, its default, is a stroke of 0.04 em
   \ifx\MODE\mode@code
-    \setCJKfamilyfont{zhkai}[AutoFakeBold]{YinshuiWenKai-Regular.ttf}
-    \setCJKfamilyfont{zhfs}[AutoFakeBold]{YinshuiZhuqueFang-Regular.ttf}
+    \setCJKfamilyfont{zhkai}[AutoFakeBold=\KAI]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[AutoFakeBold=\FANG]{YinshuiZhuqueFang-Regular.ttf}
   \fi
   \ifx\MODE\mode@file
     \setCJKfamilyfont{zhkai}[BoldFont=YinshuiWenKai-Bold.ttf]{YinshuiWenKai-Regular.ttf}
     \setCJKfamilyfont{zhfs}[BoldFont=YinshuiZhuqueFang-Bold.ttf]{YinshuiZhuqueFang-Regular.ttf}
   \fi
 \else\ifdefined\directlua
-  % luatexja-fontspec; the same amount as the default of xeCJK
+  % luatexja-fontspec; the same factor
   \ifx\MODE\mode@code
-    \setCJKfamilyfont{zhkai}[AutoFakeBold=4]{YinshuiWenKai-Regular.ttf}
-    \setCJKfamilyfont{zhfs}[AutoFakeBold=4]{YinshuiZhuqueFang-Regular.ttf}
+    \setCJKfamilyfont{zhkai}[AutoFakeBold=\KAI]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[AutoFakeBold=\FANG]{YinshuiZhuqueFang-Regular.ttf}
   \fi
   \ifx\MODE\mode@file
     \setCJKfamilyfont{zhkai}[BoldFont=YinshuiWenKai-Bold.ttf]{YinshuiWenKai-Regular.ttf}

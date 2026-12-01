@@ -4,10 +4,10 @@
 
 ## 环境
 
-- 饮水字体 0.130；霞鹜文楷 GB 轻便版 1.530 的 Medium（只用作参照）。
+- 饮水字体 0.130；霞鹜文楷 GB 轻便版 1.530 的 Medium（只用作参照）。`0.140/` 里的材料用的是饮水字体 0.140。
 - TeX Live 2026：XeTeX 0.999998，LuaHBTeX 1.24.0，pdfTeX 1.40.29，dvipdfmx 20260317；ctex 2.6.5，xeCJK 2026-08-21。
 - 渲染：Poppler 26.11.0，MuPDF 1.28.6，PDFium 159.0.8149.0，Ghostscript 10.08.0，Chromium 156.0.8078.114，Firefox ESR 153.8.0。
-- 工具：FontForge 20230101（在 [`issues/1/docker/tools.Dockerfile`](../1/docker/tools.Dockerfile) 定义的容器里），fontTools 4.69.1，skia-pathops，FreeType 2.13.2（freetype-py 自带）。
+- 工具：FontForge 20230101（在 [`issues/1/docker/tools.Dockerfile`](../1/docker/tools.Dockerfile) 定义的容器里），fontTools 4.69.1，skia-pathops 0.9.2，pyclipper 1.4.0，FreeType 2.13.2（freetype-py 自带），OpenCV 5.1.0。
 
 ## 三种做法
 
@@ -43,6 +43,7 @@
 | `results/fontforge-run.txt`、`results/skia-run.txt`、`results/full-fonts.txt` | 生成完整字体的耗时和报告、文件体积和点数 |
 | `results/dvipdfmx-b.txt` | dvipdfmx 伪粗体选项在两个字号下的效果 |
 | `scripts/` | 见下一节 |
+| `0.140/` | 按饮水 0.140 的加粗量（文楷 27.4 个单位，朱雀仿宋 23.4 个单位）重做的图、测试页和结果，见“0.140”一节 |
 
 `results/defects-*.txt` 的口径：把常规体的字形在 300 ppem 下栅格化，再用直径 40 个单位的圆盘膨胀，得到圆笔描边的形状，也就是伪粗体画出来的形状；合成粗体的字形同样栅格化后与它比较。“missing”是圆笔描边有而合成粗体没有的像素，“extra”相反，都以圆笔描边形状的面积为分母。
 
@@ -79,3 +80,50 @@ python3 ../scripts/figures.py $Y/YinshuiHei-Regular.ttf ..
 ```
 
 其余的图由 `scripts/outlines.py`（轻重对照）、`scripts/glyphs.py` 和 `scripts/stack.py`（逐字叠放）、`scripts/defect_figure.py`（缺陷）生成，用法写在各脚本开头。`scripts/medium.py` 把饮水文楷的上移和放大套用到上游的 Medium 字重上，得到参照字体；`scripts/subset.py` 切出约 4000 字形的子集，用来试不同的加粗量。
+
+## 0.140
+
+饮水 0.140 新增 `YinshuiWenKai-Bold.ttf` 和 `YinshuiZhuqueFang-Bold.ttf`，由 `build.py` 生成：Skia 计算加粗后的轮廓，逐字形检查，不合格的改用 Clipper 重算。`0.140/` 里是用这两个字体重做的材料，伪粗体的描边宽度取与字体文件相同的量（0.0274 em 和 0.0234 em）。
+
+| 文件 | 内容 |
+|---|---|
+| `0.140/engines.png`、`0.140/print.png`、`0.140/screen.png`、`0.140/browsers.png` | 与上面同名的四张图，按 0.140 重做 |
+| `0.140/weights-kai.png`、`0.140/weights-fang.png` | 0.140 的 Bold 与加粗 40 个单位、饮水宋体 Bold 的轻重对照 |
+| `0.140/check.png` | Skia 算错的四个字，以及 0.140 里用 Clipper 重算之后的样子 |
+| `0.140/pdf/` | 测试页 |
+| `0.140/results/build.txt` | `build.py` 的构建报告和八个字体的 SHA-256 |
+| `0.140/results/check.txt` | 逐字形检查的结果：不合格的字形、重算之后的偏离、耗时，以及人为放入缺陷后的查出率 |
+| `0.140/results/routes.txt` | FontForge 与 Skia 两条路线在没有算错的字形上的比较 |
+| `0.140/results/pixels.txt`、`0.140/results/browsers.txt`、`0.140/results/engines.txt`、`0.140/results/extract.txt` | 与上面同名的结果，按 0.140 重做 |
+
+这一轮新增的脚本：
+
+| 脚本 | 用途 |
+|---|---|
+| `scripts/amount_for.py` | 由目标墨量反推加粗量 |
+| `scripts/local_check.py` | 逐字形检查：加粗后的字形离理想轮廓最远偏出多少个单位。`build.py` 里是同一套测量 |
+| `scripts/local_figure.py` | 画出一个字形偏离理想轮廓的位置 |
+| `scripts/clipper_bold.py` | 用 Clipper 重算指定的字形 |
+| `scripts/skia_retry.py` | 让 Skia 换三种用法重算指定的字形（没有采用） |
+| `scripts/inject.py` | 往字体里人为放入已知的缺陷，用来测检查的查出率 |
+| `scripts/route_quality.py`、`scripts/route_corners.py`、`scripts/route_overlap.py`、`scripts/route_small_size.py` | 两条路线的比较 |
+
+重做测试页和图：
+
+```sh
+Y=<饮水 0.140 所在目录，八个字体>
+mkdir -p work && cd work
+cp ../tex/*.tex . && ln -sf $Y/Yinshui*.ttf .
+# 试验字体集的三个文件取自 ctex-kit 的 gh-assets 分支，见 scripts/test_pages.sh
+KAI=2.74 FANG=2.34 sh ../scripts/typeset.sh line text
+mkdir -p png && python3 ../scripts/render.py 96 144 600 > pixels.txt
+python3 ../scripts/figures.py $Y/YinshuiHei-Regular.ttf <输出目录>
+```
+
+逐字形检查一个粗体，四个进程：
+
+```sh
+python3 scripts/local_check.py $Y/YinshuiWenKai-Regular.ttf $Y/YinshuiWenKai-Bold.ttf 27.4 out.npz --jobs 4
+```
+
+`local_check.py` 另外需要 opencv-python-headless，`clipper_bold.py` 需要 pyclipper。

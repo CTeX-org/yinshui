@@ -1,0 +1,28 @@
+FontForge (Change Weight, CJK mode) against Skia (stroke and merge), leaving out the glyphs either got wrong
+Subsets of about 4000 glyphs, WenKai +27.4 units and ZhuqueFang +23.4 units. Scripts: route_quality.py,
+route_corners.py, route_overlap.py, route_small_size.py.
+
+                                              WenKai                  ZhuqueFang
+                                              FontForge   Skia        FontForge   Skia
+glyphs compared                               3984                    3890
+deviation from the round-pen shape, median    1.78%       1.74%       2.15%       1.98%
+pixels in which the two differ (400 ppem)     median 0.28%, max 1.13%   median 0.63%, max 1.89%
+ink only in this route (200 hanzi)            0.16%       0.13%       0.37%       0.26%
+places where that ink is 5 units thick        8           0           553         0
+points (regular: 632792 / 798717)             931533      994010      984209      1312337
+segments shorter than 2 units (2034 / 1655)   23260       106027      41413       219640
+glyphs with overlapping contours (2 / 0)      2740        53          2544        29
+overlap per glyph, median / largest           394 / 18514 0 / 9       193 / 7931  0 / 11     (square units)
+16 ppem render against exact coverage
+  mean error, share of the ink                1.70%       1.65%       1.69%       1.64%
+  largest error of a pixel, 99th percentile   0.157       0.084       0.145       0.088      (black = 1)
+
+Time for the complete fonts at 40 units, one process: FontForge 592 s and 1001 s, Skia 99 s and 65 s.
+
+The check of build.py on the FontForge outlines: FontForge keeps sharp corners sharp where the ideal outline is
+round, so most glyphs of ZhuqueFang stray by about 5 units (3884 of 3908 by more than 3 units); in WenKai 156 of
+3989 stray by more than 2 units.
+
+Other ways of using Skia for the glyphs it gets wrong (scripts/skia_retry.py: stroke contour by contour; enlarge 16
+times first; do not simplify the stroke): 37 of 66 glyphs of WenKai and 8 of 17 of ZhuqueFang stay wrong with every
+one of them (counted with a limit of 3 units, before the regular outline was taken into account).
