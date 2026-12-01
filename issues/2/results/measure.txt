@@ -1,0 +1,4 @@
+raw    xelatex   前: height 9.23248pt, depth 1.02231pt;貰: height 70.45567pt, depth 1.00122pt;頨: height 8.52635pt, depth 26.97023pt;前: height 9.53813pt, depth 1.00122pt;讐: height 68.79045pt, depth 1.24364pt;羓: height 9.27464pt, depth 15.4507pt;
+raw    lualatex  前: height 9.27464pt, depth 1.26472pt;貰: height 9.27464pt, depth 1.26472pt;頨: height 9.27464pt, depth 1.26472pt;前: height 9.27464pt, depth 1.26472pt;讐: height 9.27464pt, depth 1.26472pt;羓: height 9.27464pt, depth 1.26472pt;
+fixed  xelatex   前: height 9.23248pt, depth 1.02231pt;貰: height 9.20087pt, depth 1.00122pt;頨: height 8.52635pt, depth 0.9696pt;前: height 9.53813pt, depth 1.00122pt;讐: height 9.54866pt, depth 1.24364pt;羓: height 9.27464pt, depth 0.95906pt;
+fixed  lualatex  前: height 9.27464pt, depth 1.26472pt;貰: height 9.27464pt, depth 1.26472pt;頨: height 9.27464pt, depth 1.26472pt;前: height 9.27464pt, depth 1.26472pt;讐: height 9.27464pt, depth 1.26472pt;羓: height 9.27464pt, depth 1.26472pt;

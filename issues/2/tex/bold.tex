@@ -1,0 +1,69 @@
+% Bold Kai and bold Fangsong, three ways. Compile with
+%   <engine> -jobname=<name> "\def\MODE{now|code|file}\def\BODY{<file>}\input{bold}"
+% now   what ctex does today with a fontset that has no bold for Kai and Fangsong
+% code  fake bold switched on in the macro layer (XeLaTeX and LuaLaTeX only)
+% file  the emboldened font files YinshuiWenKai-Bold.ttf and YinshuiZhuqueFang-Bold.ttf
+\documentclass[fontset=yinshui,zihao=5]{ctexart}
+\usepackage[paperwidth=120mm,paperheight=60mm,margin=4mm]{geometry}
+\pagestyle{empty}
+\parindent=0pt
+\makeatletter
+\def\mode@now{now}\def\mode@code{code}\def\mode@file{file}
+\ifdefined\XeTeXrevision
+  % xeCJK; the default EmboldenFactor is 4, a stroke of 0.04 em
+  \ifx\MODE\mode@code
+    \setCJKfamilyfont{zhkai}[AutoFakeBold]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[AutoFakeBold]{YinshuiZhuqueFang-Regular.ttf}
+  \fi
+  \ifx\MODE\mode@file
+    \setCJKfamilyfont{zhkai}[BoldFont=YinshuiWenKai-Bold.ttf]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[BoldFont=YinshuiZhuqueFang-Bold.ttf]{YinshuiZhuqueFang-Regular.ttf}
+  \fi
+\else\ifdefined\directlua
+  % luatexja-fontspec; the same amount as the default of xeCJK
+  \ifx\MODE\mode@code
+    \setCJKfamilyfont{zhkai}[AutoFakeBold=4]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[AutoFakeBold=4]{YinshuiZhuqueFang-Regular.ttf}
+  \fi
+  \ifx\MODE\mode@file
+    \setCJKfamilyfont{zhkai}[BoldFont=YinshuiWenKai-Bold.ttf]{YinshuiWenKai-Regular.ttf}
+    \setCJKfamilyfont{zhfs}[BoldFont=YinshuiZhuqueFang-Bold.ttf]{YinshuiZhuqueFang-Regular.ttf}
+  \fi
+\else\ifdefined\kanjiskip
+  % upLaTeX. ctex has no JFM names for a bold Kai or Fangsong; for this test the emboldened files take the
+  % names that the experimental fontset gives to the bold of Song and of Hei.
+  \ifx\MODE\mode@file
+    \AtBeginDvi{%
+      \special{pdf:mapline upserifb-h UniGB-UTF16-H YinshuiWenKai-Bold.ttf}%
+      \special{pdf:mapline upsansb-h UniGB-UTF16-H YinshuiZhuqueFang-Bold.ttf}}
+    \DeclareFontShape{JY2}{zhkai}{b}{n}{<-> upzhserifb-h}{}
+    \DeclareFontShape{JY2}{zhkai}{bx}{n}{<-> upzhserifb-h}{}
+    \DeclareFontShape{JY2}{zhfs}{b}{n}{<-> upzhsansb-h}{}
+    \DeclareFontShape{JY2}{zhfs}{bx}{n}{<-> upzhsansb-h}{}
+  \fi
+\else
+  % pdfLaTeX and LaTeX + dvipdfmx, with the CJK package. The emboldened files take the names of two families of
+  % zhmetrics that the experimental fontset does not use.
+  \ifx\MODE\mode@file
+    \ifnum\pdfoutput>0
+      \pdfmapline{=unili@Unicode@ <YinshuiWenKai-Bold.ttf}
+      \pdfmapline{=uniyou@Unicode@ <YinshuiZhuqueFang-Bold.ttf}
+    \else
+      \AtBeginDvi{%
+        \special{pdf:mapline unili@Unicode@ UniGB-UTF16-H YinshuiWenKai-Bold.ttf}%
+        \special{pdf:mapline uniyou@Unicode@ UniGB-UTF16-H YinshuiZhuqueFang-Bold.ttf}}
+    \fi
+    \DeclareFontFamily{C70}{zhkai}{\hyphenchar\font\m@ne}
+    \DeclareFontShape{C70}{zhkai}{m}{n}{<-> CJK * unikai}{\CJKnormal}
+    \DeclareFontShape{C70}{zhkai}{b}{n}{<-> CJK * unili}{\CJKnormal}
+    \DeclareFontShape{C70}{zhkai}{bx}{n}{<-> CJK * unili}{\CJKnormal}
+    \DeclareFontFamily{C70}{zhfs}{\hyphenchar\font\m@ne}
+    \DeclareFontShape{C70}{zhfs}{m}{n}{<-> CJK * unifs}{\CJKnormal}
+    \DeclareFontShape{C70}{zhfs}{b}{n}{<-> CJK * uniyou}{\CJKnormal}
+    \DeclareFontShape{C70}{zhfs}{bx}{n}{<-> CJK * uniyou}{\CJKnormal}
+  \fi
+\fi\fi\fi
+\makeatother
+\begin{document}
+\input{\BODY}
+\end{document}

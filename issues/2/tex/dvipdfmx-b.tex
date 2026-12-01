@@ -1,0 +1,14 @@
+% The option -b of a dvipdfmx map line paints the text in fill-and-stroke mode. Its value is a line width in
+% PDF units and does not follow the font size. Compile with upLaTeX and dvipdfmx in a directory set up as for
+% bold.tex:  uplatex "\def\BVAL{0.42}\input{dvipdfmx-b}"   (0.42 is 0.04 em at 10.5pt)
+\documentclass[fontset=yinshui,zihao=5]{ctexart}
+\pagestyle{empty}
+\makeatletter
+\AtBeginDvi{\special{pdf:mapline upserifb-h UniGB-UTF16-H YinshuiWenKai-Regular.ttf -b \BVAL}}
+\DeclareFontShape{JY2}{zhkai}{b}{n}{<-> upzhserifb-h}{}
+\DeclareFontShape{JY2}{zhkai}{bx}{n}{<-> upzhserifb-h}{}
+\makeatother
+\begin{document}
+\kaishu 前中后永国我 {\bfseries 前中后永国我}\par
+\fontsize{42}{50}\selectfont 前中后永国我 {\bfseries 前中后永国我}
+\end{document}

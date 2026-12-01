@@ -1,0 +1,14 @@
+YinshuiWenKai-Bold.ttf: 26037 outlines replaced in 99 s
+  the union failed for 0 glyphs, which keep their regular outline: 
+YinshuiWenKai: 13998988 -> 20388528 B
+YinshuiWenKai-Bold.ttf: 26040 glyphs with an outline
+  a side grew by more than 40 units: 0 (0.00%), by more than 200 units: 0
+  a side shrank: 2
+  bounds of the font: (-1014, -285, 2988, 1102) -> (-1034, -305, 3008, 1122)
+YinshuiZhuqueFang-Bold.ttf: 12471 outlines replaced in 65 s
+  the union failed for 1 glyphs, which keep their regular outline: uni8E3A
+YinshuiZhuqueFang: 8672452 -> 12972304 B
+YinshuiZhuqueFang-Bold.ttf: 13797 glyphs with an outline
+  a side grew by more than 40 units: 0 (0.00%), by more than 200 units: 0
+  a side shrank: 0
+  bounds of the font: (-211, -293, 1245, 1093) -> (-234, -314, 1266, 1113)

@@ -1,0 +1,39 @@
+fonts embedded in the PDF of body-line.tex (count per name)
+xelatex   now    1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+xelatex   code   1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+xelatex   file   1 YinshuiWenKai-Bold; 1 YinshuiZhuqueFang-Bold;
+lualatex  now    1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+lualatex  code   1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+lualatex  file   1 YinshuiWenKai-Bold; 1 YinshuiZhuqueFang-Bold;
+pdflatex  now    16 YinshuiWenKai-Regular; 16 YinshuiZhuqueFang-Regular;
+pdflatex  file   16 YinshuiWenKai-Bold; 16 YinshuiZhuqueFang-Bold;
+latex     now    1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+latex     file   1 YinshuiWenKai-Bold; 1 YinshuiZhuqueFang-Bold;
+uplatex   now    1 YinshuiWenKai-Regular; 1 YinshuiZhuqueFang-Regular;
+uplatex   file   1 YinshuiWenKai-Bold; 1 YinshuiZhuqueFang-Bold;
+
+size of the PDF in bytes
+line-latex-file.pdf             18000
+line-latex-now.pdf              16500
+line-lualatex-code.pdf         181793
+line-lualatex-file.pdf         183350
+line-lualatex-now.pdf          181775
+line-pdflatex-file.pdf          78846
+line-pdflatex-now.pdf           80038
+line-uplatex-file.pdf           17975
+line-uplatex-now.pdf            16405
+line-xelatex-code.pdf           17685
+line-xelatex-file.pdf           19235
+line-xelatex-now.pdf            17681
+text-latex-file.pdf             80004
+text-latex-now.pdf              38857
+text-lualatex-code.pdf         204353
+text-lualatex-file.pdf         412127
+text-lualatex-now.pdf          204335
+text-pdflatex-file.pdf         340106
+text-pdflatex-now.pdf          176808
+text-uplatex-file.pdf           79969
+text-uplatex-now.pdf            37844
+text-xelatex-code.pdf           77894
+text-xelatex-file.pdf           83338
+text-xelatex-now.pdf            39647

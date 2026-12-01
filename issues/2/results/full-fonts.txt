@@ -1,0 +1,14 @@
+file sizes in bytes, and compressed with xz -9 (bold/ is the FontForge route after the second attempt, skia/ the Skia route)
+YinshuiWenKai-Regular.ttf             13998988   6068048
+bold/YinshuiWenKai-Bold.ttf           19382392   7680972
+skia/YinshuiWenKai-Bold.ttf           20388528   8165416
+YinshuiZhuqueFang-Regular.ttf          8672452   5262764
+bold/YinshuiZhuqueFang-Bold.ttf       10226168   5925632
+skia/YinshuiZhuqueFang-Bold.ttf       12972304   6967392
+
+YinshuiWenKai-Regular.ttf: upm 1000, 26057 glyphs, 3 composite, 17 empty, 4878540 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 400
+bold/YinshuiWenKai-Bold.ttf: upm 1000, 26057 glyphs, 3 composite, 17 empty, 6820784 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 700
+skia/YinshuiWenKai-Bold.ttf: upm 1000, 26057 glyphs, 3 composite, 17 empty, 7326899 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 700
+YinshuiZhuqueFang-Regular.ttf: upm 1000, 13806 glyphs, 1325 composite, 9 empty, 2864273 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 400
+bold/YinshuiZhuqueFang-Bold.ttf: upm 1000, 13806 glyphs, 1325 composite, 9 empty, 3412206 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 700
+skia/YinshuiZhuqueFang-Bold.ttf: upm 1000, 13806 glyphs, 1325 composite, 9 empty, 4536751 points, OVERLAP_SIMPLE on 0, post 3.0, usWeightClass 700

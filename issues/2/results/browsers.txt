@@ -1,0 +1,2 @@
+chromium  page (453, 226)  code vs file differs  43.7%  ink: now 100.0%  code 162.2%  file 135.1%
+firefox   page (453, 226)  code vs file differs  32.8%  ink: now 100.0%  code 138.5%  file 137.1%

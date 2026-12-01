@@ -1,0 +1,1 @@
+dvipdfmx -b 0.42 (a line width in PDF units, 0.04 em at 10.5pt): ink of bold relative to regular is 171% at 10.5pt and 118% at 42pt; see tex/dvipdfmx-b.tex

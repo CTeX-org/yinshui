@@ -1,0 +1,28 @@
+YinshuiZhuqueFang-Bold.ttf: 13797 glyphs with ink, compared at 300 ppem
+  missing: median 0.04%  95th 0.10%  max 82.2%
+  extra:   median 1.51%  95th 2.07%  max 14.6%
+  glyphs differing by more than 5%: 17
+  glyphs differing by more than 10%: 5
+  glyphs differing by more than 20%: 2
+    gid 13645 (no code point): missing 82.2%, extra 0.0%
+    gid 13480 (no code point): missing 82.2%, extra 0.0%
+    gid 2108 (U+4F6C 佬): missing 0.0%, extra 14.6%
+    gid 4927 (U+6345 捅): missing 0.0%, extra 12.1%
+    gid 2575 (U+52AB 劫): missing 1.8%, extra 8.7%
+    gid 12063 (U+98C8 飈): missing 0.0%, extra 9.4%
+    gid 6902 (U+7274 牴): missing 6.9%, extra 1.4%
+    gid 2833 (U+5443 呃): missing 2.9%, extra 4.9%
+    gid 6585 (U+6FA5 澥): missing 0.0%, extra 7.5%
+    gid 8868 (U+8112 脒): missing 0.0%, extra 7.0%
+    gid 9733 (U+87E0 蟠): missing 0.0%, extra 6.5%
+    gid 8223 (U+7CC5 糅): missing 3.9%, extra 2.5%
+    gid 11568 (U+954F 镏): missing 0.0%, extra 5.4%
+    gid 4396 (U+5F85 待): missing 2.8%, extra 2.6%
+    gid 5952 (U+6B77 歷): missing 0.1%, extra 5.2%
+    gid 9308 (U+8423 萣): missing 0.0%, extra 5.1%
+    gid 12055 (U+98AF 颯): missing 0.0%, extra 5.1%
+    gid 13783 (U+02CB ˋ): missing 0.0%, extra 4.3%
+    gid 13776 (U+0060 `): missing 0.0%, extra 4.3%
+    gid 13716 (U+0300 ̀): missing 0.0%, extra 4.3%
+    gid 13731 (U+0309 ̉): missing 0.0%, extra 4.2%
+    gid 13795 (U+02BE ʾ): missing 0.0%, extra 4.0%

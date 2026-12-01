@@ -1,0 +1,8 @@
+YinshuiZhuqueFang-Bold.ttf: 13797 glyphs with ink, compared at 300 ppem
+  missing: median 0.02%  95th 0.05%  max 43.4%
+  extra:   median 1.21%  95th 1.64%  max 3.4%
+  glyphs differing by more than 5%: 2
+  glyphs differing by more than 10%: 1
+  glyphs differing by more than 20%: 1
+    gid 10577 (U+8E3A 踺): missing 43.4%, extra 0.0%
+    gid 422 (U+026C ɬ): missing 3.8%, extra 2.9%

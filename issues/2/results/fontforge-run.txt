@@ -1,0 +1,8 @@
+FontForge internal errors: 2583
+  FontForge: {"amount": 40.0, "curves": "cubic", "glyphs": 26057, "composite": 3, "empty": 17, "failed": [], "changed": 26037, "seconds": 549.4}
+  FontForge: {"amount": 40.0, "curves": "cubic", "glyphs": 26057, "composite": 3, "empty": 17, "failed": [], "changed": 26037, "seconds": 549.4}
+YinshuiWenKai: 592 s, 13998988 -> 19382392 B
+FontForge internal errors: 5810
+  FontForge: {"amount": 40.0, "curves": "cubic", "glyphs": 13806, "composite": 1325, "empty": 9, "failed": [], "changed": 12472, "seconds": 976.4}
+  FontForge: {"amount": 40.0, "curves": "cubic", "glyphs": 13806, "composite": 1325, "empty": 9, "failed": [], "changed": 12472, "seconds": 976.4}
+YinshuiZhuqueFang: 1001 s, 8672452 -> 10226168 B

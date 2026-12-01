@@ -1,0 +1,9 @@
+Song Bold / Song Regular           total  148.9%   median glyph  149.2%
+Hei Bold / Hei Regular             total  149.2%   median glyph  149.7%
+WenKai Medium (upstream design)    total  122.1%   median glyph  122.0%
+WenKai +20                         total  136.0%   median glyph  135.8%
+WenKai +30                         total  153.6%   median glyph  153.4%
+WenKai +40                         total  170.9%   median glyph  170.6%
+ZhuqueFang +20                     total  142.0%   median glyph  141.7%
+ZhuqueFang +30                     total  162.6%   median glyph  162.3%
+ZhuqueFang +40                     total  182.8%   median glyph  182.5%

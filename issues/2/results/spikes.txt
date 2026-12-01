@@ -1,0 +1,161 @@
+== YinshuiWenKai: FontForge, first pass
+YinshuiWenKai-Bold.ttf: 26040 glyphs with an outline
+  a side grew by more than 100 units: 5 (0.02%), by more than 200 units: 5
+  a side shrank: 10
+  bounds of the font: (-1014, -285, 2988, 1102) -> (-1772, -2559, 4726, 6685)
+    gid 16302 (U+8CB0 貰): 5832 units
+    gid 18710 (U+991F 餟): 3725 units
+    gid 25717 (U+9828 頨): 2487 units
+    gid 14500 (U+8263 艣): 857 units
+    gid 11091 (U+6FF0 濰): 528 units
+== YinshuiWenKai: FontForge, after the second attempt on the other kind of curves
+YinshuiWenKai-Bold.ttf: 26040 glyphs with an outline
+  a side grew by more than 100 units: 0 (0.00%), by more than 200 units: 0
+  a side shrank: 10
+  bounds of the font: (-1014, -285, 2988, 1102) -> (-1034, -305, 3008, 1122)
+== YinshuiZhuqueFang: FontForge, first pass
+YinshuiZhuqueFang-Bold.ttf: 13797 glyphs with an outline
+  a side grew by more than 100 units: 77 (0.56%), by more than 200 units: 18
+  a side shrank: 2
+  bounds of the font: (-211, -293, 1245, 1093) -> (-3625, -1466, 5052, 6527)
+    gid 10143 (U+8B90 讐): 5647 units
+    gid 4049 (U+5CE9 峩): 4094 units
+    gid 12339 (U+9AD9 髙): 3704 units
+    gid 8645 (U+7F93 羓): 3053 units
+    gid 12714 (U+9E6A 鹪): 2798 units
+    gid 7166 (U+7454 瑔): 2357 units
+    gid 4180 (U+5E11 帑): 2176 units
+    gid 9424 (U+8523 蔣): 2173 units
+    gid 7795 (U+7934 礴): 2124 units
+    gid 4142 (U+5DCC 巌): 1782 units
+    gid 11813 (U+96CB 雋): 1649 units
+    gid 1811 (U+3C00 㰀): 1471 units
+    gid 7609 (U+77A9 瞩): 1145 units
+    gid 10983 (U+9103 鄃): 1131 units
+    gid 2265 (U+507F 偿): 709 units
+    gid 7771 (U+78E7 磧): 618 units
+    gid 2292 (U+50B5 債): 508 units
+    gid 8435 (U+7E79 繹): 284 units
+    gid 1722 (no code point): 195 units
+    gid 1721 (no code point): 195 units
+    gid 1720 (no code point): 195 units
+    gid 1719 (no code point): 195 units
+    gid 1718 (no code point): 195 units
+    gid 1717 (no code point): 195 units
+    gid 1716 (no code point): 195 units
+    gid 1715 (no code point): 195 units
+    gid 1714 (no code point): 195 units
+    gid 1713 (no code point): 195 units
+    gid 1712 (no code point): 195 units
+    gid 1711 (no code point): 195 units
+    gid 1593 (no code point): 195 units
+    gid 1592 (no code point): 195 units
+    gid 1591 (no code point): 195 units
+    gid 1590 (no code point): 195 units
+    gid 1589 (no code point): 195 units
+    gid 1588 (no code point): 195 units
+    gid 1587 (no code point): 195 units
+    gid 1586 (no code point): 195 units
+    gid 1585 (no code point): 195 units
+    gid 1584 (no code point): 195 units
+    gid 1583 (no code point): 195 units
+    gid 1548 (no code point): 195 units
+    gid 1519 (no code point): 195 units
+    gid 1117 (no code point): 195 units
+    gid 697 (no code point): 195 units
+    gid 696 (no code point): 195 units
+    gid 694 (no code point): 195 units
+    gid 693 (no code point): 195 units
+    gid 11207 (U+92C7 鋇): 130 units
+    gid 13606 (U+20BD ₽): 120 units
+    gid 13605 (U+20B1 ₱): 120 units
+    gid 1631 (no code point): 120 units
+    gid 1630 (no code point): 120 units
+    gid 1529 (no code point): 120 units
+    gid 1120 (no code point): 120 units
+    gid 781 (no code point): 120 units
+    gid 1178 (no code point): 113 units
+    gid 1177 (no code point): 113 units
+    gid 1112 (no code point): 113 units
+    gid 1111 (no code point): 113 units
+    gid 1110 (no code point): 113 units
+    gid 1080 (U+04E5 ӥ): 112 units
+    gid 1079 (U+04E3 ӣ): 112 units
+    gid 1068 (U+04CF ӏ): 112 units
+    gid 1019 (U+043D н): 112 units
+    gid 1014 (U+045D ѝ): 112 units
+    gid 1013 (U+0439 й): 112 units
+    gid 1012 (U+0438 и): 112 units
+    gid 1059 (U+04A5 ҥ): 111 units
+    gid 1038 (U+045A њ): 111 units
+    gid 1077 (U+04DD ӝ): 109 units
+    gid 1069 (U+04C2 ӂ): 109 units
+    gid 1056 (U+049D ҝ): 109 units
+    gid 1016 (U+045C ќ): 109 units
+    gid 1015 (U+043A к): 109 units
+    gid 1010 (U+0436 ж): 109 units
+    gid 8924 (U+817B 腻): 101 units
+== YinshuiZhuqueFang: FontForge, after the second attempt on the other kind of curves
+YinshuiZhuqueFang-Bold.ttf: 13797 glyphs with an outline
+  a side grew by more than 100 units: 59 (0.43%), by more than 200 units: 0
+  a side shrank: 2
+  bounds of the font: (-211, -293, 1245, 1093) -> (-234, -317, 1266, 1113)
+    gid 1722 (no code point): 195 units
+    gid 1721 (no code point): 195 units
+    gid 1720 (no code point): 195 units
+    gid 1719 (no code point): 195 units
+    gid 1718 (no code point): 195 units
+    gid 1717 (no code point): 195 units
+    gid 1716 (no code point): 195 units
+    gid 1715 (no code point): 195 units
+    gid 1714 (no code point): 195 units
+    gid 1713 (no code point): 195 units
+    gid 1712 (no code point): 195 units
+    gid 1711 (no code point): 195 units
+    gid 1593 (no code point): 195 units
+    gid 1592 (no code point): 195 units
+    gid 1591 (no code point): 195 units
+    gid 1590 (no code point): 195 units
+    gid 1589 (no code point): 195 units
+    gid 1588 (no code point): 195 units
+    gid 1587 (no code point): 195 units
+    gid 1586 (no code point): 195 units
+    gid 1585 (no code point): 195 units
+    gid 1584 (no code point): 195 units
+    gid 1583 (no code point): 195 units
+    gid 1548 (no code point): 195 units
+    gid 1519 (no code point): 195 units
+    gid 1117 (no code point): 195 units
+    gid 697 (no code point): 195 units
+    gid 696 (no code point): 195 units
+    gid 694 (no code point): 195 units
+    gid 693 (no code point): 195 units
+    gid 11207 (U+92C7 鋇): 130 units
+    gid 13606 (U+20BD ₽): 120 units
+    gid 13605 (U+20B1 ₱): 120 units
+    gid 1631 (no code point): 120 units
+    gid 1630 (no code point): 120 units
+    gid 1529 (no code point): 120 units
+    gid 1120 (no code point): 120 units
+    gid 781 (no code point): 120 units
+    gid 1178 (no code point): 113 units
+    gid 1177 (no code point): 113 units
+    gid 1112 (no code point): 113 units
+    gid 1111 (no code point): 113 units
+    gid 1110 (no code point): 113 units
+    gid 1080 (U+04E5 ӥ): 112 units
+    gid 1079 (U+04E3 ӣ): 112 units
+    gid 1068 (U+04CF ӏ): 112 units
+    gid 1019 (U+043D н): 112 units
+    gid 1014 (U+045D ѝ): 112 units
+    gid 1013 (U+0439 й): 112 units
+    gid 1012 (U+0438 и): 112 units
+    gid 1059 (U+04A5 ҥ): 111 units
+    gid 1038 (U+045A њ): 111 units
+    gid 1077 (U+04DD ӝ): 109 units
+    gid 1069 (U+04C2 ӂ): 109 units
+    gid 1056 (U+049D ҝ): 109 units
+    gid 1016 (U+045C ќ): 109 units
+    gid 1015 (U+043A к): 109 units
+    gid 1010 (U+0436 ж): 109 units
+    gid 8924 (U+817B 腻): 101 units

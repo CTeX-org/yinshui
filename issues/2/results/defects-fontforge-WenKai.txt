@@ -1,0 +1,37 @@
+YinshuiWenKai-Bold.ttf: 26038 glyphs with ink, compared at 300 ppem
+  missing: median 0.03%  95th 0.08%  max 51.1%
+  extra:   median 0.89%  95th 1.40%  max 14.1%
+  glyphs differing by more than 5%: 27
+  glyphs differing by more than 10%: 3
+  glyphs differing by more than 20%: 1
+    gid 1951 (U+23FE ⏾): missing 51.1%, extra 0.0%
+    gid 3064 (U+30F0 ヰ): missing 0.0%, extra 14.1%
+    gid 3072 (U+30F8 ヸ): missing 0.0%, extra 12.5%
+    gid 648 (U+02D1 ˑ): missing 0.0%, extra 7.9%
+    gid 647 (U+02D0 ː): missing 0.0%, extra 7.6%
+    gid 2822 (U+2FF1 ⿱): missing 0.0%, extra 7.1%
+    gid 2823 (U+2FF2 ⿲): missing 0.0%, extra 7.1%
+    gid 2824 (U+2FF3 ⿳): missing 0.0%, extra 7.1%
+    gid 2821 (U+2FF0 ⿰): missing 0.0%, extra 7.1%
+    gid 2825 (U+2FF4 ⿴): missing 0.0%, extra 7.1%
+    gid 2831 (U+2FFA ⿺): missing 0.0%, extra 7.0%
+    gid 2834 (U+2FFD ⿽): missing 0.0%, extra 7.0%
+    gid 2829 (U+2FF8 ⿸): missing 0.0%, extra 7.0%
+    gid 2830 (U+2FF9 ⿹): missing 0.0%, extra 7.0%
+    gid 2468 (U+2B1A ⬚): missing 0.0%, extra 7.0%
+    gid 2826 (U+2FF5 ⿵): missing 0.0%, extra 7.0%
+    gid 2827 (U+2FF6 ⿶): missing 0.0%, extra 7.0%
+    gid 2828 (U+2FF7 ⿷): missing 0.0%, extra 7.0%
+    gid 2833 (U+2FFC ⿼): missing 0.0%, extra 7.0%
+    gid 2832 (U+2FFB ⿻): missing 0.0%, extra 6.8%
+    gid 3209 (U+31EF ㇯): missing 0.0%, extra 6.2%
+    gid 22759 (U+2591 ░): missing 0.0%, extra 5.6%
+    gid 22760 (U+2592 ▒): missing 0.0%, extra 5.6%
+    gid 2314 (U+25CC ◌): missing 0.0%, extra 5.5%
+    gid 2292 (U+2593 ▓): missing 0.0%, extra 5.5%
+    gid 2835 (U+2FFE ⿾): missing 0.0%, extra 5.1%
+    gid 2889 (U+303E 〾): missing 0.0%, extra 5.1%
+    gid 1878 (U+22C4 ⋄): missing 0.0%, extra 4.8%
+    gid 2836 (U+2FFF ⿿): missing 0.0%, extra 4.8%
+    gid 22913 (U+FFFC ￼): missing 0.0%, extra 4.2%
+    gid 695 (U+031C ̜): missing 0.0%, extra 4.1%
