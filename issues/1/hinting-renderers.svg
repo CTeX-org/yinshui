@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="886" viewBox="0 0 1180 886">
+<rect width="1180" height="886" fill="#fcfcfb"/>
+<text x="28.0" y="34.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="17" font-weight="bold" fill="#0b0b0b" text-anchor="start">各渲染器下笔画有多“实”：深色像素在着墨像素中的占比</text>
+<text x="28.0" y="54.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="13" font-weight="normal" fill="#52514e" text-anchor="start">How solid the strokes come out: share of the inked pixels darker than 75% grey</text>
+<text x="28.0" y="76.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">宋体测试字体，XeLaTeX，96 dpi，6 到 14pt。＝ 表示与对照逐像素相同：hinting 数据没有被使用。</text>
+<text x="28.0" y="93.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#898781" text-anchor="start">Song test font, XeLaTeX, 96 dpi, 6 to 14pt. ＝ marks pixels identical to the reference: the hinting data is not used.</text>
+<text x="28.0" y="132.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">Poppler</text>
+<text x="28.0" y="150.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">pdftoppm 默认设置；Cairo 后端和 MuPDF 的结论相同 / defaults; same findings with Cairo and MuPDF</text>
+<line x1="178.0" y1="166.0" x2="178.0" y2="336.0" stroke="#c3c2b7"/>
+<text x="178.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="246.0" y1="166.0" x2="246.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="246.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="314.0" y1="166.0" x2="314.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="314.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="382.0" y1="166.0" x2="382.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="382.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="450.0" y1="166.0" x2="450.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="450.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="28.0" y="183.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="28.0" y="196.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M178.0,176.0 H216.2 Q220.2,176.0 220.2,180.0 V186.0 Q220.2,190.0 216.2,190.0 H178.0 Z" fill="#898781"/>
+<text x="226.2" y="187.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%</text>
+<text x="28.0" y="221.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M178.0,210.0 H216.2 Q220.2,210.0 220.2,214.0 V220.0 Q220.2,224.0 216.2,224.0 H178.0 Z" fill="#2a78d6"/>
+<text x="226.2" y="221.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%  ＝ 无 hinting</text>
+<text x="28.0" y="255.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M178.0,244.0 H216.2 Q220.2,244.0 220.2,248.0 V254.0 Q220.2,258.0 216.2,258.0 H178.0 Z" fill="#2a78d6"/>
+<text x="226.2" y="255.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%  ＝ 无 hinting</text>
+<text x="28.0" y="285.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="28.0" y="298.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M178.0,278.0 H216.2 Q220.2,278.0 220.2,282.0 V288.0 Q220.2,292.0 216.2,292.0 H178.0 Z" fill="#2a78d6"/>
+<text x="226.2" y="289.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%</text>
+<text x="28.0" y="319.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="28.0" y="332.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M178.0,312.0 H216.2 Q220.2,312.0 220.2,316.0 V322.0 Q220.2,326.0 216.2,326.0 H178.0 Z" fill="#2a78d6"/>
+<text x="226.2" y="323.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%  ＝ 去掉 hint</text>
+<text x="612.0" y="132.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">PDFium</text>
+<text x="612.0" y="150.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">pypdfium2</text>
+<line x1="762.0" y1="166.0" x2="762.0" y2="336.0" stroke="#c3c2b7"/>
+<text x="762.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="830.0" y1="166.0" x2="830.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="830.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="898.0" y1="166.0" x2="898.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="898.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="966.0" y1="166.0" x2="966.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="966.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="1034.0" y1="166.0" x2="1034.0" y2="336.0" stroke="#e1e0d9"/>
+<text x="1034.0" y="351.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="612.0" y="183.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="612.0" y="196.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M762.0,176.0 H800.2 Q804.2,176.0 804.2,180.0 V186.0 Q804.2,190.0 800.2,190.0 H762.0 Z" fill="#898781"/>
+<text x="810.2" y="187.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%</text>
+<text x="612.0" y="221.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M762.0,210.0 H801.2 Q805.2,210.0 805.2,214.0 V220.0 Q805.2,224.0 801.2,224.0 H762.0 Z" fill="#2a78d6"/>
+<text x="811.2" y="221.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.7%</text>
+<text x="612.0" y="255.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M762.0,244.0 H800.2 Q804.2,244.0 804.2,248.0 V254.0 Q804.2,258.0 800.2,258.0 H762.0 Z" fill="#2a78d6"/>
+<text x="810.2" y="255.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%</text>
+<text x="612.0" y="285.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="612.0" y="298.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M762.0,278.0 H801.5 Q805.5,278.0 805.5,282.0 V288.0 Q805.5,292.0 801.5,292.0 H762.0 Z" fill="#2a78d6"/>
+<text x="811.5" y="289.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.8%</text>
+<text x="612.0" y="319.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="612.0" y="332.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M762.0,312.0 H800.5 Q804.5,312.0 804.5,316.0 V322.0 Q804.5,326.0 800.5,326.0 H762.0 Z" fill="#2a78d6"/>
+<text x="810.5" y="323.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.5%  ＝ 去掉 hint</text>
+<text x="28.0" y="390.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">Chromium 156</text>
+<text x="28.0" y="408.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">内置阅读器截屏 / screenshot of the built-in viewer</text>
+<line x1="178.0" y1="424.0" x2="178.0" y2="594.0" stroke="#c3c2b7"/>
+<text x="178.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="246.0" y1="424.0" x2="246.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="246.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="314.0" y1="424.0" x2="314.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="314.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="382.0" y1="424.0" x2="382.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="382.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="450.0" y1="424.0" x2="450.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="450.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="28.0" y="441.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="28.0" y="454.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M178.0,434.0 H232.5 Q236.5,434.0 236.5,438.0 V444.0 Q236.5,448.0 232.5,448.0 H178.0 Z" fill="#898781"/>
+<text x="242.5" y="445.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">17.2%</text>
+<text x="28.0" y="479.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M178.0,468.0 H233.2 Q237.2,468.0 237.2,472.0 V478.0 Q237.2,482.0 233.2,482.0 H178.0 Z" fill="#2a78d6"/>
+<text x="243.2" y="479.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">17.4%</text>
+<text x="28.0" y="513.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M178.0,502.0 H232.5 Q236.5,502.0 236.5,506.0 V512.0 Q236.5,516.0 232.5,516.0 H178.0 Z" fill="#2a78d6"/>
+<text x="242.5" y="513.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">17.2%</text>
+<text x="28.0" y="543.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="28.0" y="556.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M178.0,536.0 H232.8 Q236.8,536.0 236.8,540.0 V546.0 Q236.8,550.0 232.8,550.0 H178.0 Z" fill="#2a78d6"/>
+<text x="242.8" y="547.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">17.3%</text>
+<text x="28.0" y="577.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="28.0" y="590.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M178.0,570.0 H232.5 Q236.5,570.0 236.5,574.0 V580.0 Q236.5,584.0 232.5,584.0 H178.0 Z" fill="#2a78d6"/>
+<text x="242.5" y="581.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">17.2%  ＝ 去掉 hint</text>
+<text x="612.0" y="390.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">Firefox 153 (pdf.js)</text>
+<text x="612.0" y="408.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">内置阅读器截屏 / screenshot of the built-in viewer</text>
+<line x1="762.0" y1="424.0" x2="762.0" y2="594.0" stroke="#c3c2b7"/>
+<text x="762.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="830.0" y1="424.0" x2="830.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="830.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="898.0" y1="424.0" x2="898.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="898.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="966.0" y1="424.0" x2="966.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="966.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="1034.0" y1="424.0" x2="1034.0" y2="594.0" stroke="#e1e0d9"/>
+<text x="1034.0" y="609.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="612.0" y="441.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="612.0" y="454.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M762.0,434.0 H807.3 Q811.3,434.0 811.3,438.0 V444.0 Q811.3,448.0 807.3,448.0 H762.0 Z" fill="#898781"/>
+<text x="817.3" y="445.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.5%</text>
+<text x="612.0" y="479.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M762.0,468.0 H807.3 Q811.3,468.0 811.3,472.0 V478.0 Q811.3,482.0 807.3,482.0 H762.0 Z" fill="#2a78d6"/>
+<text x="817.3" y="479.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.5%  ＝ 无 hinting</text>
+<text x="612.0" y="513.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M762.0,502.0 H807.3 Q811.3,502.0 811.3,506.0 V512.0 Q811.3,516.0 807.3,516.0 H762.0 Z" fill="#2a78d6"/>
+<text x="817.3" y="513.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.5%  ＝ 无 hinting</text>
+<text x="612.0" y="543.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="612.0" y="556.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M762.0,536.0 H807.0 Q811.0,536.0 811.0,540.0 V546.0 Q811.0,550.0 807.0,550.0 H762.0 Z" fill="#2a78d6"/>
+<text x="817.0" y="547.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.4%</text>
+<text x="612.0" y="577.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="612.0" y="590.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M762.0,570.0 H807.0 Q811.0,570.0 811.0,574.0 V580.0 Q811.0,584.0 807.0,584.0 H762.0 Z" fill="#2a78d6"/>
+<text x="817.0" y="581.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.4%</text>
+<text x="28.0" y="648.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">Ghostscript 10.08</text>
+<text x="28.0" y="666.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">默认设置 / defaults (GridFitTT=1)</text>
+<line x1="178.0" y1="682.0" x2="178.0" y2="852.0" stroke="#c3c2b7"/>
+<text x="178.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="246.0" y1="682.0" x2="246.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="246.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="314.0" y1="682.0" x2="314.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="314.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="382.0" y1="682.0" x2="382.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="382.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="450.0" y1="682.0" x2="450.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="450.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="28.0" y="699.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="28.0" y="712.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M178.0,692.0 H241.0 Q245.0,692.0 245.0,696.0 V702.0 Q245.0,706.0 241.0,706.0 H178.0 Z" fill="#898781"/>
+<text x="251.0" y="703.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">19.7%</text>
+<text x="28.0" y="737.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M178.0,726.0 H208.0 Q212.0,726.0 212.0,730.0 V736.0 Q212.0,740.0 208.0,740.0 H178.0 Z" fill="#2a78d6"/>
+<text x="218.0" y="737.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">10.0%</text>
+<text x="28.0" y="771.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M178.0,760.0 H205.3 Q209.3,760.0 209.3,764.0 V770.0 Q209.3,774.0 205.3,774.0 H178.0 Z" fill="#2a78d6"/>
+<text x="215.3" y="771.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">9.2%</text>
+<text x="28.0" y="801.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="28.0" y="814.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M178.0,794.0 H383.8 Q387.8,794.0 387.8,798.0 V804.0 Q387.8,808.0 383.8,808.0 H178.0 Z" fill="#2a78d6"/>
+<text x="393.8" y="805.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">61.7%</text>
+<text x="28.0" y="835.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="28.0" y="848.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M178.0,828.0 H203.9 Q207.9,828.0 207.9,832.0 V838.0 Q207.9,842.0 203.9,842.0 H178.0 Z" fill="#2a78d6"/>
+<text x="213.9" y="839.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">8.8%  ＝ 去掉 hint</text>
+<text x="612.0" y="648.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="14" font-weight="bold" fill="#0b0b0b" text-anchor="start">Poppler，打开文字 hinting</text>
+<text x="612.0" y="666.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11.5" font-weight="normal" fill="#52514e" text-anchor="start">非默认设置 / text hinting on, not the default</text>
+<line x1="762.0" y1="682.0" x2="762.0" y2="852.0" stroke="#c3c2b7"/>
+<text x="762.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">0%</text>
+<line x1="830.0" y1="682.0" x2="830.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="830.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">20%</text>
+<line x1="898.0" y1="682.0" x2="898.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="898.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">40%</text>
+<line x1="966.0" y1="682.0" x2="966.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="966.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">60%</text>
+<line x1="1034.0" y1="682.0" x2="1034.0" y2="852.0" stroke="#e1e0d9"/>
+<text x="1034.0" y="867.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="11" font-weight="normal" fill="#898781" text-anchor="middle">80%</text>
+<text x="612.0" y="699.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">无 hinting（现状）</text>
+<text x="612.0" y="712.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">no hinting (as released)</text>
+<path d="M762.0,692.0 H800.2 Q804.2,692.0 804.2,696.0 V702.0 Q804.2,706.0 800.2,706.0 H762.0 Z" fill="#898781"/>
+<text x="810.2" y="703.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">12.4%</text>
+<text x="612.0" y="737.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">Chlorophytum</text>
+<path d="M762.0,726.0 H808.3 Q812.3,726.0 812.3,730.0 V736.0 Q812.3,740.0 808.3,740.0 H762.0 Z" fill="#2a78d6"/>
+<text x="818.3" y="737.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">14.8%</text>
+<text x="612.0" y="771.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">ttfautohint</text>
+<path d="M762.0,760.0 H875.6 Q879.6,760.0 879.6,764.0 V770.0 Q879.6,774.0 875.6,774.0 H762.0 Z" fill="#2a78d6"/>
+<text x="885.6" y="771.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">34.6%</text>
+<text x="612.0" y="801.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">FontForge 转换</text>
+<text x="612.0" y="814.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">FontForge transfer</text>
+<path d="M762.0,794.0 H883.1 Q887.1,794.0 887.1,798.0 V804.0 Q887.1,808.0 883.1,808.0 H762.0 Z" fill="#2a78d6"/>
+<text x="893.1" y="805.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">36.8%</text>
+<text x="612.0" y="835.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12.5" font-weight="normal" fill="#0b0b0b" text-anchor="start">思源 OTF</text>
+<text x="612.0" y="848.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="10.5" font-weight="normal" fill="#898781" text-anchor="start">Source Han OTF, CFF hints</text>
+<path d="M762.0,828.0 H803.6 Q807.6,828.0 807.6,832.0 V838.0 Q807.6,842.0 803.6,842.0 H762.0 Z" fill="#2a78d6"/>
+<text x="813.6" y="839.0" font-family="'Yinshui Hei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif" font-size="12" font-weight="normal" fill="#52514e" text-anchor="start">13.4%</text>
+</svg>

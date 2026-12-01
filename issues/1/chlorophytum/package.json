@@ -1,0 +1,13 @@
+{
+  "name": "yinshui-hinting-test",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "@chlorophytum/cli": "^0.50.0",
+    "@chlorophytum/font-format-ttf": "^0.50.0",
+    "@chlorophytum/hint-store-provider-file": "^0.50.0",
+    "@chlorophytum/hm-combine": "^0.50.0",
+    "@chlorophytum/hm-ideograph": "^0.50.1",
+    "@chlorophytum/hm-select-glyphs": "^0.50.0"
+  }
+}

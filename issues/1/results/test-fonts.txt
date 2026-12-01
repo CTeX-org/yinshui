@@ -1,0 +1,16 @@
+Hei-chl.ttf: 3991 glyphs; fpgm 25427 B; prep 45 B; cvt 4 values; glyph programs: 3764 glyphs, 738329 B
+Hei-chlnf.ttf: 3991 glyphs; fpgm 25427 B; prep 45 B; cvt 4 values; glyph programs: 3764 glyphs, 738329 B
+Hei-ffi.ttf: 3993 glyphs; fpgm 613 B; prep 46 B; cvt 28 values; glyph programs: 3989 glyphs, 953600 B
+Hei-gasp.ttf: 3991 glyphs; prep 7 B; gasp {65535: 15}; glyph programs: 0 glyphs, 0 B
+Hei-none.ttf: 3991 glyphs; glyph programs: 0 glyphs, 0 B
+Hei-tta.ttf: 3991 glyphs; fpgm 3596 B; prep 167 B; cvt 26 values; gasp {65535: 15}; glyph programs: 3989 glyphs, 740980 B
+Song-chl.ttf: 3991 glyphs; fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 3764 glyphs, 795033 B
+Song-chlnf.ttf: 3991 glyphs; fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 3764 glyphs, 795033 B
+Song-ffi.ttf: 3993 glyphs; fpgm 613 B; prep 46 B; cvt 29 values; glyph programs: 3989 glyphs, 1112699 B
+Song-gasp.ttf: 3991 glyphs; prep 7 B; gasp {65535: 15}; glyph programs: 0 glyphs, 0 B
+Song-none.ttf: 3991 glyphs; glyph programs: 0 glyphs, 0 B
+Song-tta.ttf: 3991 glyphs; fpgm 3596 B; prep 167 B; cvt 26 values; gasp {65535: 15}; glyph programs: 3982 glyphs, 982850 B
+Hei-cff.otf: 3991 glyphs; CFF stem hints: 3732 of 3989 glyphs with an outline (93.6%)
+Hei-cff0.otf: 3991 glyphs; CFF stem hints: 0 of 3989 glyphs with an outline (0.0%)
+Song-cff.otf: 3991 glyphs; CFF stem hints: 3415 of 3989 glyphs with an outline (85.6%)
+Song-cff0.otf: 3991 glyphs; CFF stem hints: 0 of 3989 glyphs with an outline (0.0%)

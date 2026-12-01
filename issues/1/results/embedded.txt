@@ -1,0 +1,16 @@
+xelatex-Song-cff.pdf               SourceHanSerifSC-Regular-Ident   15547 B  CFF stem hints: 82 of 82 glyphs
+xelatex-Song-cff0.pdf              HintsRemovedTest-Regular-Ident   12784 B  CFF stem hints: 0 of 82 glyphs
+xelatex-Song-chl.pdf               YinshuiSong-Regular              69681 B  fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 52 glyphs, 8292 B
+xelatex-Song-chlnf.pdf             YinshuiSong-Regular              69681 B  fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 52 glyphs, 8292 B
+xelatex-Song-ffi.pdf               HintTransferTest-Regular         46786 B  fpgm 613 B; prep 46 B; cvt 29 values; glyph programs: 82 glyphs, 13560 B
+xelatex-Song-gasp.pdf              YinshuiSong-Regular              35955 B  prep 7 B; glyph programs: 0 glyphs, 0 B
+xelatex-Song-none.pdf              YinshuiSong-Regular              35932 B  glyph programs: 0 glyphs, 0 B
+xelatex-Song-tta.pdf               YinshuiSong-Regular              51311 B  fpgm 3596 B; prep 167 B; cvt 26 values; glyph programs: 82 glyphs, 11488 B
+lualatex-Song-cff.pdf              SourceHanSerifSC-Regular         15554 B  CFF stem hints: 82 of 82 glyphs
+lualatex-Song-cff0.pdf             HintsRemovedTest-Regular         12791 B  CFF stem hints: 0 of 82 glyphs
+lualatex-Song-chl.pdf              YinshuiSong-Regular              90881 B  fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 52 glyphs, 8292 B
+lualatex-Song-chlnf.pdf            YinshuiSong-Regular              90881 B  fpgm 25345 B; prep 45 B; cvt 4 values; glyph programs: 52 glyphs, 8292 B
+lualatex-Song-ffi.pdf              HintTransferTest-Regular         68006 B  fpgm 613 B; prep 46 B; cvt 29 values; glyph programs: 82 glyphs, 13560 B
+lualatex-Song-gasp.pdf             YinshuiSong-Regular              57155 B  prep 7 B; glyph programs: 0 glyphs, 0 B
+lualatex-Song-none.pdf             YinshuiSong-Regular              57132 B  glyph programs: 0 glyphs, 0 B
+lualatex-Song-tta.pdf              YinshuiSong-Regular              72511 B  fpgm 3596 B; prep 167 B; cvt 26 values; glyph programs: 82 glyphs, 11488 B

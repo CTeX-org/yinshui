@@ -1,0 +1,2 @@
+chromium  differs: chl  33.5%  tta  31.0%  cff   0.0%   dark: none  17.2%  chl  17.4%  tta  17.2%  ffi  17.3%  cff  17.2%  cff0  17.2%   coloured pixels: 47442
+firefox   differs: chl   0.0%  tta   0.0%  cff  52.0%   dark: none  14.5%  chl  14.5%  tta  14.5%  ffi  14.4%  cff  14.4%  cff0  12.5%   coloured pixels: 0

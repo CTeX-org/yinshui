@@ -1,0 +1,24 @@
+% The same text from 6pt to 14pt, set in one font file.
+% Compile with: <engine> -jobname=<name> "\def\FONT{<font file>}\input{test}"
+\documentclass[10pt]{article}
+\usepackage[a6paper,margin=8mm]{geometry}
+\usepackage{fontspec}
+\pagestyle{empty}
+\ifdefined\XeTeXlinebreaklocale
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip=0pt plus 1pt
+\fi
+\setmainfont{\FONT}[Path=fonts/]
+\parindent=0pt
+\begin{document}
+\raggedright
+\def\TXT{前中后：国回图圆田固围园，永远的一二三四五六七八九十。量画曹直具真重事，我们在这里要说明的是字体微调对小字号显示的影响。The quick brown fox 0123456789.}
+{\fontsize{6}{9}\selectfont \TXT\par}\smallskip
+{\fontsize{7}{10}\selectfont \TXT\par}\smallskip
+{\fontsize{8}{11}\selectfont \TXT\par}\smallskip
+{\fontsize{9}{13}\selectfont \TXT\par}\smallskip
+{\fontsize{10}{14}\selectfont \TXT\par}\smallskip
+{\fontsize{11}{15}\selectfont \TXT\par}\smallskip
+{\fontsize{12}{17}\selectfont \TXT\par}\smallskip
+{\fontsize{14}{19}\selectfont \TXT\par}
+\end{document}

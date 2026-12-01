@@ -1,0 +1,10 @@
+plain  pdflatex    0.3 s   114134 B
+plain  latex       0.4 s    22234 B
+plain  uplatex     0.3 s    29366 B
+plain  xelatex     0.6 s    35281 B
+plain  lualatex    2.3 s   749196 B
+chl    pdflatex    0.4 s   184739 B
+chl    latex       0.5 s    29030 B
+chl    uplatex     0.4 s    36161 B
+chl    xelatex     0.6 s    42334 B
+chl    lualatex    2.3 s   756497 B

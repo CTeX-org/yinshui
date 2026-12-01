@@ -1,0 +1,16 @@
+YinshuiSong-Regular.ttf: 65535 glyphs; glyph programs: 0 glyphs, 0 B
+YinshuiSong-Regular-chl.ttf: 65535 glyphs; fpgm 26961 B; prep 45 B; cvt 4 values; glyph programs: 48020 glyphs, 13452243 B
+YinshuiSong-Regular-tta.ttf: 65535 glyphs; fpgm 3596 B; prep 203 B; cvt 73 values; gasp {65535: 15}; glyph programs: 64117 glyphs, 27102738 B
+YinshuiHei-Regular.ttf: 65535 glyphs; glyph programs: 0 glyphs, 0 B
+YinshuiHei-Regular-tta.ttf: 65535 glyphs; fpgm 3596 B; prep 203 B; cvt 73 values; gasp {65535: 15}; glyph programs: 65429 glyphs, 18308306 B
+YinshuiWenKai-Regular.ttf: 26057 glyphs; prep 7 B; gasp {65535: 15}; glyph programs: 0 glyphs, 0 B
+YinshuiZhuqueFang-Regular.ttf: 13806 glyphs; glyph programs: 0 glyphs, 0 B
+SourceHanSerifSC-Regular.otf: 65535 glyphs; CFF stem hints: 53378 of 65324 glyphs with an outline (81.7%)
+SourceHanSansSC-Regular.otf: 65535 glyphs; CFF stem hints: 54146 of 65491 glyphs with an outline (82.7%)
+
+file sizes in bytes, and compressed with xz -9
+YinshuiSong-Regular.ttf           34456100  12852784
+YinshuiSong-Regular-chl.ttf       48033244  18734836
+YinshuiSong-Regular-tta.ttf       61660580  21723544
+YinshuiHei-Regular.ttf            21074352   8757868
+YinshuiHei-Regular-tta.ttf        39484604  14604420
