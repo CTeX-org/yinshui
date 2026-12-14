@@ -3,6 +3,14 @@
 The entry of a version is used as the notes of its GitHub release and as the
 text of its CTAN announcement, so entries are written in English.
 
+## 0.150
+
+- Remove the synthesised bold weights of Yinshui WenKai and Yinshui
+  ZhuqueFang. The six fonts in this release are the same as in 0.130
+  apart from their version identifiers and the resulting checksums.
+- Building the fonts once again requires only fontTools, with Python
+  3.11 or later.
+
 ## 0.140
 
 - New fonts: Yinshui WenKai Bold and Yinshui ZhuqueFang Bold. They are the
