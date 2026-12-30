@@ -8,11 +8,13 @@ from tempfile import TemporaryDirectory
 
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
-from mainland import Outline, contours, mainland_forms
+from mainland import Outline, mainland_forms
+from optical import transforms
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA256 = "535a4061443e1cc2ef9cb714653d536076aa73d239a391bf8b43d142a99b4724"
-VERSION = "0.005"
+VERSION = "0.006"
+DEFAULT_STAGE = "balanced"
 POSTSCRIPT = "YinshuiQuanKai-Regular"
 
 
@@ -60,16 +62,43 @@ def replace(font: TTFont, name: str, outline: Outline):
     font["vmtx"][name] = (advance, origin - glyph.yMax)
 
 
-def verify(source: Path, target: Path, forms: dict[str, Outline]):
+def apply(font, forms, stage):
+    """Apply source-indexed changes before measuring the new contours."""
+    cmap = font.getBestCmap()
+    glyf = font["glyf"]
+    changed = {cmap[ord(char)] for char in forms}
+    if {chr(u) for u, name in cmap.items() if name in changed} != forms.keys():
+        raise ValueError("Shared glyph in edit set")
+    for char, outline in forms.items():
+        replace(font, cmap[ord(char)], outline)
+    if stage != "regional":
+        for _, name, transform in transforms(font):
+            glyph = glyf[name]
+            old = glyph.coordinates
+            coords = GlyphCoordinates([transform.point(x, y) for x, y in old])
+            if coords == old:
+                continue
+            advance, top = font["vmtx"][name]
+            origin = top + glyph.yMax
+            glyph.coordinates = coords
+            # Bytecode addresses the old grid. The remaining glyphs keep their hints.
+            glyph.program.fromBytecode(b"")
+            glyph.recalcBounds(glyf)
+            font["hmtx"][name] = (font["hmtx"][name][0], glyph.xMin)
+            font["vmtx"][name] = (advance, origin - glyph.yMax)
+            changed.add(name)
+    return {name: hashlib.sha256(glyf[name].compile(glyf)).digest() for name in changed}
+
+
+def verify(source: Path, target: Path, forms: dict[str, Outline], stage=DEFAULT_STAGE, expected=None):
+    if expected is None:
+        with TTFont(source) as reference:
+            expected = apply(reference, forms, stage)
     with TTFont(source) as before, TTFont(target) as after:
-        cmap = before.getBestCmap()
         if before.getGlyphOrder() != after.getGlyphOrder() or any(
             before.reader[tag] != after.reader[tag] for tag in ("cmap", "GSUB", "GPOS", "GDEF")
         ):
             raise ValueError("Character mapping, glyph order or layout changed")
-        expected = {cmap[ord(c)] for c in forms}
-        if {chr(u) for u, name in cmap.items() if name in expected} != forms.keys():
-            raise ValueError("Shared glyph in edit set")
         for tag in ("hmtx", "vmtx"):
             for name, (advance, bearing) in before[tag].metrics.items():
                 if name in expected:
@@ -85,15 +114,17 @@ def verify(source: Path, target: Path, forms: dict[str, Outline]):
             changed = src[ls[i] : ls[i + 1]].rstrip(b"\0") != dst[lt[i] : lt[i + 1]].rstrip(b"\0")
             if changed != (name in expected):
                 raise ValueError(f"Unexpected glyph delta: {name}")
-        for char, outline in forms.items():
-            if contours(after, cmap[ord(char)]) != outline:
-                raise ValueError(f"Wrong outline for {char}")
+        glyf = after["glyf"]
+        for name, digest in expected.items():
+            if hashlib.sha256(glyf[name].compile(glyf)).digest() != digest:
+                raise ValueError(f"Wrong outline for {name}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / "cache/TW-Kai.ttf")
     parser.add_argument("--out", type=Path, default=ROOT / "tmp/quankai")
+    parser.add_argument("--stage", choices=("regional", "balanced"), default=DEFAULT_STAGE)
     args = parser.parse_args()
     if hashlib.sha256(args.source.read_bytes()).hexdigest() != SOURCE_SHA256:
         parser.error("Expected TW-Kai.ttf from 2026-12-28; contour indices are version-specific")
@@ -103,13 +134,11 @@ def main():
     with TemporaryDirectory(dir=args.out) as folder:
         path = Path(folder) / f"{POSTSCRIPT}.ttf"
         with TTFont(args.source, recalcTimestamp=False) as font:
-            cmap = font.getBestCmap()
             forms = mainland_forms(font)
-            for char, outline in forms.items():
-                replace(font, cmap[ord(char)], outline)
+            expected = apply(font, forms, args.stage)
             rename(font)
             font.save(path)
-        verify(args.source, path, forms)
+        verify(args.source, path, forms, args.stage, expected)
         ofl = (ROOT / "OFL.txt").read_text(encoding="utf-8")
         license_text = ofl[ofl.index("This Font Software is licensed") :]
         (args.out / "OFL.txt").write_text(
@@ -117,7 +146,8 @@ def main():
             + license_text,
             encoding="utf-8",
         )
-        print(f"{path.replace(args.out / path.name)}: {len(forms)} revised characters")
+        dest = path.replace(args.out / path.name)
+        print(f"{dest}: {len(forms)} regional variants, {len(expected)} total changed glyphs")
 
 
 if __name__ == "__main__":

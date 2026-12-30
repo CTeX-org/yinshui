@@ -32,8 +32,8 @@ class ProofTest(unittest.TestCase):
 
     def test_both_moons(self):
         # Each pair of horizontal strokes opens one counter. Check each side separately.
-        for font, expected in [(self.original, [2, 2]), (self.output, [1, 1])]:
-            parts = contours(font, font.getBestCmap()[ord("髓")])
+        original = contours(self.original, self.original.getBestCmap()[ord("髓")])
+        for parts, expected in [(original, [2, 2]), (self.forms["髓"], [1, 1])]:
             boxes = list(map(bounds, parts))
             self.assertEqual(
                 [
@@ -71,6 +71,17 @@ class ProofTest(unittest.TestCase):
         # The added stroke in the middle of 角 must extend below the last crossbar.
         self.assertTrue(any(500 < x < 570 and y < -80 for p in self.forms["角"] for x, y, _ in p))
         self.assertIn((491, 632, 633, 768), map(bounds, self.forms["肩"]))
+
+    def test_proof_rows(self):
+        # Heights are relative to the neighbours, so a common baseline shift cancels.
+        for row in ("髂髑骨滑骼髓", "菌苛苦葵蕾莉"):
+            cmap = self.output.getBestCmap()
+            glyphs = [self.output["glyf"][cmap[ord(c)]] for c in row]
+            focus = glyphs.pop(2)
+            heights = [g.yMax - g.yMin for g in glyphs]
+            centres = [(g.yMax + g.yMin) / 2 for g in glyphs]
+            self.assertLess(abs(focus.yMax - focus.yMin - sum(heights) / 5), 23)
+            self.assertLess(abs((focus.yMax + focus.yMin) / 2 - sum(centres) / 5), 13)
 
     def test_decomposition(self):
         self.assertEqual(len(set(hanzi())), 6763)
