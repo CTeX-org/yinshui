@@ -8,6 +8,8 @@
 \newcommand\columnproof[4]{%
   \sample{#1}{759}{#3}{\song}{16}{#4}%
   \def\row##1##2##3{\sample{#1}{##1}{black}{#2}{##2}{##3}}%
+  \proofrows}
+\newcommand\proofrows{%
   \row{660}{33}{草花英茶若}\row{605}{33}{茂苗落薄藏}%
   \row{509}{33}{次姿资咨瓷}\row{413}{33}{骨滑骼髓猾}%
   \row{317}{69}{骨髓}%
@@ -19,6 +21,23 @@
   \row{137}{10.5}{狡猾的狐狸躲进了草丛。}%
   \row{119}{10.5}{骨骼内部的空腔里有骨髓。}}
 \newcommand\band[2]{\sample{26}{#1}{gray}{\song}{9}{#2}}
+\newcommand\columnsproof{%
+\columnproof{26}{cache/TW-Kai.ttf}{gray}{全字库楷书}
+\columnproof{212}{tmp/quankai/YinshuiQuanKai-Regular.ttf}{jade}{饮水全楷}
+\columnproof{398}{\song}{gray}{饮水宋体}
+}
+\newcommand\proofpage[2]{%
+  \newpage
+  \renewcommand\proofrows{#2}%
+  \begin{picture}(595,841)
+  \sample{26}{799}{jade}{\song}{14}{饮水全楷\quad 逐字校样\quad #1}
+  \put(26,785){\color{border}\rule{542bp}{.6bp}}
+  \put(201,86){\color{border}\rule{.5bp}{692bp}}
+  \put(387,86){\color{border}\rule{.5bp}{692bp}}
+  \columnsproof
+  \put(26,68){\color{border}\rule{542bp}{.6bp}}
+  \band{46}{按部件排列，同一字只列一次。请对照左栏看改动，对照右栏看结构。}
+  \end{picture}}
 \begin{document}
 \begin{picture}(595,841)
 \sample{26}{799}{jade}{\song}{14}{饮水全楷\quad 字形对照}
@@ -27,9 +46,7 @@
 \put(201,105){\color{border}\rule{.5bp}{673bp}}
 \put(387,105){\color{border}\rule{.5bp}{673bp}}
 \band{714}{草字头}\band{561}{次字部件}\band{465}{骨字部件}\band{377}{局部复核}\band{292}{小四}\band{207}{五号}
-\columnproof{26}{cache/TW-Kai.ttf}{gray}{全字库楷书}
-\columnproof{212}{tmp/quankai/YinshuiQuanKai-Regular.ttf}{jade}{饮水全楷}
-\columnproof{398}{\song}{gray}{饮水宋体}
+\columnsproof
 \put(26,88){\color{border}\rule{542bp}{.6bp}}
 \band{63}{全字库正楷体（2026 年 12 月 28 日版）\quad 「资」沿用底本字形，作为两点水的参照。}
 \end{picture}

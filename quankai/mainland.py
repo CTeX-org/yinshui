@@ -1,6 +1,7 @@
 """Mainland forms. Read only original TW-Kai contours, never an earlier edit."""
 
 from itertools import pairwise
+from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
@@ -101,22 +102,8 @@ GRASS_OFFSETS = {
     },
 }
 
-# Donor and target box (left, bottom, right, top) in the 1024-unit design grid.
-GRASS = {
-    "草": ("莲", (177, 511, 840, 775)),
-    "花": ("节", (155, 453, 822, 746)),
-    "英": ("苏", (168, 448, 858, 747)),
-    "茶": ("苍", (158, 466, 854, 752)),
-    "若": ("艺", (194, 412, 885, 721)),
-    "茂": ("节", (173, 470, 830, 752)),
-    "苗": ("艺", (150, 373, 876, 711)),
-    "落": ("蓝", (143, 502, 784, 769)),
-    "薄": ("荣", (181, 588, 809, 805)),
-    "藏": ("劳", (188, 575, 832, 805)),
-}
 
-
-def grass(char, original, donor, target):
+def grass_head(char, donor, target):
     head = fit(max(donor, key=lambda p: bounds(p)[3]), target)
     if char in GRASS_OFFSETS:
         offsets = GRASS_OFFSETS[char]
@@ -131,14 +118,17 @@ def grass(char, original, donor, target):
                     round(y + ay * (1 - t) + by * t - (9 if char == "藏" else 0)),
                     flag,
                 )
-    rest = [p for p in original if not (bounds(p)[1] > 350 and bounds(p)[3] > 640)]
-    if len(original) - len(rest) != (3 if char == "藏" else 2):
-        raise ValueError(f"Unexpected grass radical: {char}")
-    return [head, *rest]
+    return head
 
 
 # Original contours, donor, donor indices, and target boxes for dot and rising stroke.
 ICE = [
+    ("茨", (4, 5), "资", (3, 2), (160, 301, 302, 410), (101, 38, 331, 254)),
+    ("羡", (1, 2), "资", (3, 2), (153, 169, 308, 278), (104, -52, 350, 137)),
+    ("懿", (7, 8), "资", (3, 2), (490, 490, 580, 590), (460, 234, 568, 408)),
+    ("恣", (0, 1), "资", (3, 2), (179, 521, 327, 634), (130, 271, 369, 471)),
+    ("粢", (7, 8), "资", (3, 2), (223, 578, 366, 684), (170, 369, 400, 547)),
+    ("趑", (1, 3), "资", (3, 2), (490, 449, 585, 560), (475, 196, 575, 382)),
     ("次", (1, 2), "决", (3, 4), (125, 417, 294, 554), (80, 39, 330, 331)),
     ("姿", (2, 3), "资", (3, 2), (192, 560, 333, 664), (141, 323, 373, 522)),
     ("咨", (0, 1), "资", (3, 2), (150, 513, 306, 631), (94, 207, 340, 453)),
@@ -215,6 +205,16 @@ def frame(left, d, r, t):
 
 # Upper counters of the bone component. Indices refer to the original outline.
 BONE = {
+    "骸": ((5, 6), (255, 407, 421, 614)),
+    "骱": ((5, 6), (202, 420, 361, 627)),
+    "骰": ((3, 4), (218, 408, 385, 620)),
+    "骷": ((3, 4), (232, 407, 398, 614)),
+    "骶": ((4, 5), (212, 472, 359, 656)),
+    "骺": ((6, 7), (242, 433, 373, 629)),
+    "髁": ((6, 7), (206, 392, 372, 605)),
+    "髀": ((6, 7), (217, 392, 381, 598)),
+    "髂": ((4, 5), (187, 396, 344, 601)),
+    "髑": ((10, 11), (223, 390, 393, 594)),
     "骨": ((3, 4), (360, 455, 606, 679)),
     "滑": ((1, 2), (482, 412, 702, 623)),
     "骼": ((7, 8), (211, 410, 376, 618)),
@@ -225,6 +225,16 @@ BONE = {
 # Outer contour and endpoints of the removed stroke, inner contour and slice,
 # then the two stroke origins, length and weight. A glyph may have several moons.
 MOON = {
+    "骸": [(2, 0, 17, 3, 0, 12, (261, 205, 248, 94, 115, 43))],
+    "骱": [(2, 108, 123, 3, 0, 13, (208, 210, 195, 98, 113, 42))],
+    "骰": [(0, 0, 15, 1, 0, 13, (223, 204, 209, 94, 112, 42))],
+    "骷": [(0, 0, 18, 1, 0, 11, (239, 205, 226, 94, 115, 43))],
+    "骶": [(6, 28, 37, 8, 0, 15, (218, 276, 202, 176, 87, 38))],
+    "骺": [(2, 28, 38, 4, 0, 12, (249, 257, 236, 163, 88, 36))],
+    "髁": [(8, 0, 16, 9, 0, 12, (214, 192, 198, 83, 114, 42))],
+    "髀": [(8, 0, 17, 9, 0, 13, (224, 191, 211, 83, 115, 42))],
+    "髂": [(6, 0, 17, 7, 0, 12, (195, 192, 178, 84, 102, 41))],
+    "髑": [(7, 0, 15, 8, 0, 11, (236, 187, 223, 80, 113, 42))],
     "骨": [(0, 0, 16, 1, 0, 14, (378, 235, 367, 104, 171, 49))],
     "滑": [(3, 0, 10, 4, 7, 20, (502, 196, 495, 83, 148, 46))],
     "骼": [(4, 0, 18, 5, 0, 12, (213, 209, 200, 99, 114, 43))],
@@ -253,6 +263,17 @@ def fix_moons(base, edits):
     return removed
 
 
+def grass_recipes():
+    rows = Path(__file__).with_name("grass.tsv").read_text(encoding="utf-8").splitlines()
+    recipes = {}
+    for row in rows[1:]:
+        char, donor, ids, *target = row.split()
+        if char in recipes:
+            raise ValueError(f"Duplicate grass entry: {char}")
+        recipes[char] = (donor, tuple(map(int, ids.split(","))), tuple(map(int, target)))
+    return recipes
+
+
 def mainland_forms(font: TTFont) -> dict[str, Outline]:
     """Return only the variants, separately from any output format or cmap."""
     cmap = font.getBestCmap()
@@ -260,21 +281,38 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
     def source(char):
         return contours(font, cmap[ord(char)])
 
-    forms = {char: grass(char, source(char), source(donor), target) for char, (donor, target) in GRASS.items()}
-    for char, remove, donor, (dot, rise), hi, lo in ICE:
+    grass = grass_recipes()
+    ice = {row[0]: row[1:] for row in ICE}
+    forms = {}
+    for char in sorted(grass.keys() | ice.keys() | MOON.keys() | BONE.keys()):
+        # All components address original contour indices, even when combined.
         base = source(char)
-        strokes = source(donor)
-        forms[char] = [p for i, p in enumerate(base) if i not in remove] + [
-            fit(strokes[dot], hi),
-            fit(strokes[rise], lo),
-        ]
-    for char, edits in MOON.items():
-        base = source(char)
-        removed = fix_moons(base, edits)
-        extra = []
+        removed = set()
+        prefix = []
+        suffix = []
+        if char in grass:
+            donor, indices, target = grass[char]
+            removed.update(indices)
+            # In these glyphs the right half shares a stroke with the body.
+            if char == "孽":
+                base[1] = base[1][:60] + [(617, 609, 0)] + base[1][125:]
+            if char == "蘩":
+                base[0] = base[0][:143] + [(626, 598, 0)]
+            prefix.append(grass_head(char, source(donor), target))
+        if char in ice:
+            indices, donor, (dot, rise), hi, lo = ice[char]
+            removed.update(indices)
+            strokes = source(donor)
+            suffix.extend([fit(strokes[dot], hi), fit(strokes[rise], lo)])
+        if char in MOON:
+            removed.update(fix_moons(base, MOON[char]))
+            if char in ("骶", "骺"):
+                removed.add(MOON[char][0][0] + 1)  # Both strokes touch the right stem.
         if char in BONE:
             holes, fr = BONE[char]
             removed.update(holes)
-            extra = frame(*fr)
-        forms[char] = [p for i, p in enumerate(base) if i not in removed] + extra
+            suffix.extend(frame(*fr))
+        if not removed.issubset(range(len(base))):
+            raise ValueError(f"Bad contour index for {char}")
+        forms[char] = prefix + [p for i, p in enumerate(base) if i not in removed] + suffix
     return {c: [[(round(x), round(y), b) for x, y, b in p] for p in ps] for c, ps in forms.items()}
