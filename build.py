@@ -21,7 +21,8 @@ Lite and Zhuque Fangsong, which already have TrueType outlines; their CJK
 glyphs are moved up and their ideographs and kana are slightly enlarged, so
 that they sit at the same height as the glyphs of Yinshui Song and come closer
 to them in size. A few changes make the em dash and the ellipsis come out the
-same under every TeX engine. All fonts are renamed. Every result is checked
+same under every TeX engine. QuanKai is derived from TW-Kai with mainland forms and optical alignment.
+All fonts are renamed. Every result is checked
 against its source font and is written to the output directory only if all
 checks pass.
 """
@@ -59,7 +60,7 @@ from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.ttProgram import Program
 
 # Version of the Yinshui fonts, written to the name table and to head.fontRevision.
-VERSION = "0.150"
+VERSION = "0.160"
 
 # Maximum distance, in font units, between a cubic curve of the source font and
 # the quadratic spline that replaces it. Coordinates are rounded to integers
@@ -255,7 +256,19 @@ ZHUQUE = Family(
     adjustment=Adjustment(shift=43, scale=1.04),
 )
 
-# Every source is pinned to a tag or a release and checked against its SHA-256.
+QUANKAI = Family(
+    name="Yinshui QuanKai",
+    name_zh="饮水全楷",
+    ps_name="YinshuiQuanKai",
+    upstream="TW-Kai",
+    upstream_zh="全字庫正楷體",
+    upstream_version="11512.1",
+    upstream_author="Ministry of Digital Affairs",
+    reserved=(),
+)
+
+# The official download rolls forward; pin our unmodified OFL snapshot by commit.
+TW_KAI = "https://raw.githubusercontent.com/CTeX-org/yinshui/2dfc0c0653957e350449a2fcb898539197d2c59f/"
 SOURCE_HAN_SERIF = "https://github.com/adobe-fonts/source-han-serif/raw/2.003R/OTF/SimplifiedChinese/"
 SOURCE_HAN_SANS = "https://github.com/adobe-fonts/source-han-sans/raw/2.005R/OTF/SimplifiedChinese/"
 WENKAI_GB_LITE = "https://github.com/lxgw/LxgwWenkaiGB-Lite/releases/download/v1.530/"
@@ -290,6 +303,12 @@ FONTS = (
         "Regular",
         WENKAI_GB_LITE + "LXGWWenKaiGBLite-Regular.ttf",
         "8a07213b51a7c5a61d7ce192728f21483cdbbcb9c74cedf461c57ab35a762d45",
+    ),
+    Font(
+        QUANKAI,
+        "Regular",
+        TW_KAI + "TW-Kai-11512.1.ttf",
+        "535a4061443e1cc2ef9cb714653d536076aa73d239a391bf8b43d142a99b4724",
     ),
     Font(
         ZHUQUE,
@@ -1135,8 +1154,18 @@ def build_one(job: tuple[Font, Path, Path]) -> tuple[Font, list[str], str, float
     spec, source, out_dir = job
     started = time.monotonic()
     partial = out_dir / (spec.file_name + ".part")
-    convert(spec, source, partial)
-    errors, summary = verify(spec, source, partial)
+    if spec.family == QUANKAI:
+        from quankai.build import build_font
+
+        try:
+            summary = build_font(source, partial, VERSION)
+        except Exception:
+            partial.unlink(missing_ok=True)
+            raise
+        errors = []
+    else:
+        convert(spec, source, partial)
+        errors, summary = verify(spec, source, partial)
     summary = f"{partial.stat().st_size / 1e6:.1f} MB, {summary}"
     if errors:
         partial.unlink()

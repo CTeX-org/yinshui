@@ -55,12 +55,13 @@ LICENSES = ("ofl", "apache2")  # the fonts; the build script and the documentati
 TOPICS = ("font", "font-cjk", "font-ttf", "chinese")
 SUMMARY = "Chinese fonts in the styles Song, Hei, Kai and Fangsong, with TrueType outlines"
 DESCRIPTION = (
-    "Yinshui is a set of Chinese fonts in the four styles that Chinese typesetting commonly uses: "
-    "Song (Regular and Bold), Hei (Regular and Bold), Kai and Fangsong. It is made for the ctex bundle, "
-    "as the fonts to fall back on where the operating system provides no Chinese fonts. "
+    "Yinshui provides seven Chinese fonts in four styles for the ctex bundle to fall back on "
+    "where the operating system provides no Chinese fonts. Song and Hei each come in Regular "
+    "and Bold. For Kai, WenKai remains the default and QuanKai is an alternative. "
+    "Both Kai families and ZhuqueFang (Fangsong) come in Regular only. "
     "All fonts have TrueType outlines, so pdfTeX can embed them as well as XeTeX, LuaTeX and dvipdfmx. "
-    "The fonts are Modified Versions of Source Han Serif, Source Han Sans, LXGW WenKai GB Lite and "
-    "Zhuque Fangsong, renamed as the SIL Open Font License asks."
+    "The fonts are Modified Versions of Source Han Serif, Source Han Sans, LXGW WenKai GB Lite, "
+    "TW-Kai and Zhuque Fangsong, renamed as the SIL Open Font License asks."
 )
 REPOSITORY = "https://github.com/CTeX-org/yinshui"
 BUGTRACKER = "https://github.com/CTeX-org/yinshui/issues"
@@ -78,6 +79,20 @@ PACKAGED_FILES = {
     "CHANGELOG.md": "CHANGELOG.md",
     "build.py": "build.py",
     "requirements.txt": "requirements.txt",
+    **{
+        f"quankai/{name}": f"quankai/{name}"
+        for name in (
+            "build.py",
+            "mainland.py",
+            "optical.py",
+            "moon.tsv",
+            "grass.tsv",
+            "dots.tsv",
+            "candidates.py",
+            "test_quankai.py",
+            "review.tsv",
+        )
+    },
 }
 DOCUMENTATION = "yinshui"  # ctan/yinshui.tex, typeset to yinshui.pdf
 # CTAN accepts ASCII letters, digits, minus and underscore in directory names,
@@ -169,7 +184,8 @@ def typeset(source: str, fonts: Path, date: datetime.date, expected: list[str]) 
 def check_archive(path: Path, version: str, fonts: list[str] | None = None) -> None:
     """Check an archive against the rules of CTAN and against the version it should hold.
 
-    If the fonts are not named, the archive has to hold at least one font.
+    At pack time require the exact manifest. Submission may use an older release
+    with a different manifest, but still requires a font and the core files.
     """
     try:
         archive = zipfile.ZipFile(path)
@@ -178,17 +194,22 @@ def check_archive(path: Path, version: str, fonts: list[str] | None = None) -> N
     with archive:
         names = archive.namelist()
         problems = []
-        if {name.split("/", 1)[0] for name in names} != {PKG}:
+        if not names or not all(name.startswith(f"{PKG}/") for name in names):
             problems.append(f"the archive must hold one top-level directory, {PKG}")
         for name in names:
             if not all(FILE_NAME.fullmatch(part) for part in name.split("/")):
                 problems.append(f"unsuitable name {name}")
-        # Only what is directly in the package directory counts.
+        if len(names) != len(set(names)):
+            problems.append("the archive contains duplicate names")
         members = {name.removeprefix(f"{PKG}/"): name for name in names if name.startswith(f"{PKG}/")}
-        for name in ["README.md", f"{DOCUMENTATION}.pdf", "OFL.txt", "build.py", *(fonts or [])]:
-            if name not in members:
-                problems.append(f"{name} is missing")
-        if not any(name.endswith(".ttf") for name in members):
+        required = {"README.md", f"{DOCUMENTATION}.pdf", "OFL.txt", "build.py"}
+        if fonts is not None:
+            required.update(PACKAGED_FILES, fonts, [f"{DOCUMENTATION}.tex"])
+            for name in sorted(members.keys() - required):
+                problems.append(f"unexpected file {name}")
+        for name in sorted(required - members.keys()):
+            problems.append(f"{name} is missing")
+        if not any("/" not in name and name.endswith(".ttf") for name in members):
             problems.append("the archive holds no font")
         if "build.py" in members:
             script = archive.read(members["build.py"]).decode("utf-8", errors="replace")
@@ -207,6 +228,9 @@ def pack(args: argparse.Namespace) -> None:
     version = build.VERSION
     changelog_entry(version)  # every packaged version has an entry
     date = release_date()
+    for origin in PACKAGED_FILES.values():
+        if not (ROOT / origin).is_file():
+            raise CtanError(f"{origin} is missing")
     for spec in build.FONTS:
         path = args.fonts / spec.file_name
         if not path.is_file():
@@ -222,6 +246,7 @@ def pack(args: argparse.Namespace) -> None:
         "song": build.SONG.upstream_version,
         "hei": build.HEI.upstream_version,
         "wenkai": build.WENKAI.upstream_version,
+        "quankai": build.QUANKAI.upstream_version,
         "zhuque": build.ZHUQUE.upstream_version,
         "wenkai-shift": str(build.WENKAI.adjustment.shift),
         "wenkai-scale": f"{build.WENKAI.adjustment.scale:g}",

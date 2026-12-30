@@ -29,6 +29,11 @@ Alegreya. The copyright notice of Alegreya is:
 
 Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
 
+Yinshui QuanKai is a Modified Version of TW-Kai, distributed under the
+SIL Open Font License 1.1 option of https://data.gov.tw/dataset/5961.
+
+Copyright (c) 2026 Ministry of Digital Affairs.
+
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.
 

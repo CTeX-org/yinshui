@@ -2,3 +2,6 @@ cache/
 dist/
 __pycache__/
 .venv/
+
+/.llmdoc-tmp/
+/tmp/

@@ -31,6 +31,11 @@ jobs:
           key: sources-${{ hashFiles('build.py') }}
       - name: Build and verify the fonts
         run: python build.py
+      - name: Check QuanKai in the release directory
+        run: python quankai/test_quankai.py --font dist/YinshuiQuanKai-Regular.ttf
+      - name: Verify distribution checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
       # The documentation of the CTAN package is typeset with the fonts just built.
       - name: Install TeX Live
         uses: TeX-Live/setup-texlive-action@v4

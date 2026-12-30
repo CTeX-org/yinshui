@@ -3,7 +3,7 @@
 % Copyright 2026 CTeX-org
 % Licensed under the Apache License, Version 2.0; see the file LICENSE.
 %
-% Compile with XeLaTeX. The six font files have to be where XeTeX finds them by
+% Compile with XeLaTeX. The seven font files have to be where XeTeX finds them by
 % file name: installed in a TEXMF tree, or in a directory named in TTFONTS.
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
@@ -16,6 +16,7 @@
 \newfontfamily\ysong{YinshuiSong-Regular.ttf}[Script=CJK, BoldFont=YinshuiSong-Bold.ttf]
 \newfontfamily\yhei{YinshuiHei-Regular.ttf}[Script=CJK, BoldFont=YinshuiHei-Bold.ttf]
 \newfontfamily\ykai{YinshuiWenKai-Regular.ttf}
+\newfontfamily\yquankai{YinshuiQuanKai-Regular.ttf}
 \newfontfamily\yfang{YinshuiZhuqueFang-Regular.ttf}
 \XeTeXlinebreaklocale "zh"
 \XeTeXlinebreakskip = 0pt plus 1pt
@@ -39,8 +40,8 @@
 \begin{document}
 \maketitle
 
-Yinshui (\zh{饮水}) is a set of Chinese fonts in the four styles that Chinese
-typesetting commonly uses: Song, Hei, Kai and Fangsong. It is made for the
+Yinshui (\zh{饮水}) provides seven Chinese fonts in five families and four
+styles: Song, Hei, Kai and Fangsong. It is made for the
 \textsf{ctex} bundle, as the fonts to fall back on where the operating system
 provides no Chinese fonts. All fonts have TrueType outlines, so pdf\TeX{} can
 embed them as well as Xe\TeX, Lua\TeX{} and dvipdfmx.
@@ -53,18 +54,17 @@ table~\ref{tab:fonts}, and are renamed as the SIL Open Font License asks.
   \centering\small
   \begin{tabular}{@{}lll@{}}
     \toprule
-    Family & Styles & Made from \\
+    Family & Weights & Made from \\
     \midrule
     Yinshui Song (\zh{饮水宋体}) & Regular, Bold & Source Han Serif SC @@song@@ \\
     Yinshui Hei (\zh{饮水黑体}) & Regular, Bold & Source Han Sans SC @@hei@@ \\
     Yinshui WenKai (\zh{饮水文楷}) & Regular & LXGW WenKai GB Lite @@wenkai@@ \\
+    Yinshui QuanKai (\zh{饮水全楷}) & Regular & TW-Kai @@quankai@@ \\
     Yinshui ZhuqueFang (\zh{饮水朱雀仿宋}) & Regular & Zhuque Fangsong @@zhuque@@ \\
     \bottomrule
   \end{tabular}
-  \caption{The fonts. Yinshui WenKai is the Kai style, Yinshui ZhuqueFang the
-    Fangsong style. The files are named after the PostScript names, for
-    example \file{YinshuiSong-Bold.ttf} and
-    \file{YinshuiZhuqueFang-Regular.ttf}.}\label{tab:fonts}
+  \caption{The Yinshui families. The file names are the PostScript names
+    followed by \file{.ttf}, for example \file{YinshuiSong-Bold.ttf}.}\label{tab:fonts}
 \end{table}
 
 This package contains the fonts only. It has no \LaTeX{} package and no font
@@ -76,7 +76,9 @@ definition files.
 \specimen{Yinshui Song Bold}{\ysong\bfseries}
 \specimen{Yinshui Hei Regular}{\yhei}
 \specimen{Yinshui Hei Bold}{\yhei\bfseries}
+\newpage
 \specimen{Yinshui WenKai Regular}{\ykai}
+\specimen{Yinshui QuanKai Regular}{\yquankai}
 \specimen{Yinshui ZhuqueFang Regular}{\yfang}
 
 \section{Using the fonts}
@@ -90,7 +92,10 @@ The fonts are selected by file name, for example with \textsf{xeCJK}:
 \setCJKsansfont{YinshuiHei-Regular.ttf}[BoldFont = YinshuiHei-Bold.ttf]
 \setCJKmonofont{YinshuiZhuqueFang-Regular.ttf}
 \end{verbatim}
-Yinshui WenKai and Yinshui ZhuqueFang have no bold weight.
+Yinshui WenKai remains the default Kai family. To use Yinshui QuanKai
+instead, change the value of \verb|ItalicFont| above to
+\file{YinshuiQuanKai-Regular.ttf}. Neither Kai family nor Yinshui
+ZhuqueFang has a bold weight.
 
 Yinshui Song and Yinshui Hei keep the OpenType features of Source Han, which
 replace some punctuation by its Latin form when the font is used under the
@@ -103,9 +108,8 @@ fonts.
 \subsection{All fonts}
 
 The family names, the PostScript names, the version and the vendor are those
-of Yinshui; the description field of each font names the font it is made from
-and lists the changes. The copyright notice, the trademark notice, the
-designers and the licence are kept as they are. A digital signature, where
+of Yinshui. Each font names its source in the description field and retains
+the original copyright notice. A digital signature, where
 the original font has one, is removed, since it no longer applies.
 
 \subsection{Yinshui Song and Yinshui Hei}
@@ -120,6 +124,7 @@ The fonts are made from the full Simplified Chinese fonts, not from the region
 subsets: they hold the glyphs of all five regions, 65535 in all, and show the
 forms of mainland China by default.
 
+\newpage
 \subsection{Yinshui WenKai and Yinshui ZhuqueFang}
 
 The hanzi of the original fonts sit lower in the em square than those of
@@ -148,6 +153,29 @@ The \file{post} table of these two fonts no longer holds glyph names, as in
 Yinshui Song and Yinshui Hei. pdf\TeX{} goes through the names of every font
 it embeds, which takes seconds for fonts of this size.
 
+\subsection{Yinshui QuanKai}
+
+QuanKai is based on TW-Kai (\zh{全字庫正楷體}). In 820 hanzi, selected
+components such as the grass radical and the moon component are redrawn
+for mainland Chinese usage. This is not a conversion between traditional
+and simplified Chinese. The character map is unchanged.
+
+The size and vertical position of individual hanzi are adjusted before the
+glyphs are aligned with the other Yinshui families. Both steps preserve
+advance widths. The line metrics are adjusted as well. The following lines
+show the two Kai families at the same size between samples of Song:
+\begin{center}
+  \begin{tabular}{@{}ll@{}}
+    WenKai & \zh{前文，}{\ykai 草木葱茏，花开满园。}\zh{后文} \\
+    QuanKai & \zh{前文，}{\yquankai 草木葱茏，花开满园。}\zh{后文}
+  \end{tabular}
+\end{center}
+
+In horizontal text, the marks {\yquankai ，。、；：！？} move to the left.
+The \file{vert} feature restores the original forms in vertical text.
+The em dash and both ellipses are centred vertically on the line of hanzi,
+and the dash spans the full em.
+
 \subsection{The em dash and the ellipsis}
 
 pdf\TeX, dvipdfmx and up\TeX{} do not apply OpenType features: they show the
@@ -169,11 +197,17 @@ font. Two changes make the punctuation come out the same everywhere.
     copied from a PDF can come out as U+22EF.
 \end{itemize}
 
+\newpage
 \section{Building the fonts}
 
 The fonts are built by \file{build.py}, which needs Python 3.11 or later and
-the fontTools version named in \file{requirements.txt}. The script downloads
-the original fonts from fixed releases, checks their SHA-256, makes the
+the fontTools version named in \file{requirements.txt}. Keep the
+\file{quankai/} directory next to the script. It contains the QuanKai build
+modules and outline data, the candidate selection script, the review table
+and the tests. Run \verb|python build.py| in the package directory.
+
+The script downloads the original fonts from fixed releases or snapshots,
+checks their SHA-256, makes the
 changes described above, and compares every result with its original font:
 table by table, and glyph by glyph. A font is written only if all checks
 pass. Building the same version of the script twice gives identical files.
@@ -183,12 +217,13 @@ pass. Building the same version of the script twice gives identical files.
 The fonts are licensed under the SIL Open Font License, Version~1.1. The file
 \file{OFL.txt} holds the licence and the copyright notices of the original
 fonts: Source Han Serif and Source Han Sans by Adobe, LXGW WenKai GB Lite by
-LXGW and the Klee Project Authors, Zhuque Fangsong by Zhejiang JadeFoci, and
-Alegreya, from which Zhuque Fangsong takes its Latin glyphs. ``Source'' and the
+LXGW and the Klee Project Authors, TW-Kai by the Ministry of Digital Affairs,
+Zhuque Fangsong by Zhejiang JadeFoci, and Alegreya, from which Zhuque
+Fangsong takes its Latin glyphs. ``Source'' and the
 names listed for LXGW WenKai in \file{OFL.txt} are Reserved Font Names, and
 must not be used for Modified Versions of the Yinshui fonts either.
 
-The build script and this documentation are licensed under the Apache
+The build scripts and this documentation are licensed under the Apache
 License, Version~2.0; see the file \file{LICENSE}.
 
 \section{Development}
