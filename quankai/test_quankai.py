@@ -71,7 +71,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 879)
+        self.assertEqual(len(self.forms), 820)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
@@ -122,7 +122,68 @@ class ProofTest(unittest.TestCase):
         self.assertIn((148, 537, 928, 658), map(bounds, self.forms["丽"]))
         self.assertEqual(len(self.forms["叟"]), 2)
         self.assertEqual(len(self.forms["珊"]), 4)
-        self.assertIn((520, 296, 894, 737), map(bounds, self.forms["望"]))
+        self.assertEqual(len(self.forms["望"]), 5)
+        self.assertTrue(all(bounds(part)[1] > 450 for part in self.forms["望"][-2:]))
+
+    def original_parts(self, char):
+        return contours(self.original, self.original.getBestCmap()[ord(char)])
+
+    def test_preserved_components(self):
+        for char in "匕剩批揩此毖恁":
+            self.assertNotIn(char, self.forms)
+        # Keep the original 匕 even if a different radical is edited.
+        for char, i in zip("花背嘴芘茈蒈褙觜", (3, 3, 7, 1, 2, 1, 2, 6)):
+            self.assertIn(self.original_parts(char)[i], self.forms[char], char)
+        for char, i in [("餮", 1), ("餐", 2)]:
+            old = self.original_parts(char)
+            self.assertEqual(self.forms[char][i : i + 2], old[i : i + 2])
+            self.assertGreater(bounds(self.forms[char][-1])[1], bounds(old[i + 1])[3])
+        for char, point in [("扉", (403, 638, 1)), ("戽", (426, 632, 1))]:
+            self.assertNotIn(point, self.forms[char][0])
+
+    def test_local_strokes(self):
+        # New counter in 又; retain the dot above it. 内 has no closed counter.
+        self.assertEqual(len(self.forms["芮"]), 2)
+        for char in "茇菝":
+            self.assertIn(self.original_parts(char)[-1], self.forms[char])
+            self.assertEqual(len(self.forms[char]), len(self.original_parts(char)))
+        for char, k, x, y in [
+            ("割", 0, 372, 123),
+            ("害", 0, 482, 123),
+            ("豁", 1, 284, 140),
+            ("瞎", 4, 611, 119),
+        ]:
+            self.assertIn((x + 1, y, 1), self.forms[char][k])
+        # The original side strokes and hook retain their coordinates.
+        for char, i, j in [
+            ("搜", 2, 0),
+            ("瘦", 4, 2),
+            ("程", 1, 1),
+            ("裎", 1, 1),
+            ("纛", 5, 5),
+            ("蜈", 3, 3),
+            ("微", 0, 0),
+        ]:
+            part = self.original_parts(char)[i]
+            self.assertGreater(len(set(part) & set(self.forms[char][j])), len(part) * 0.50, char)
+
+    def test_stroke_weight(self):
+        from fontTools.pens.areaPen import AreaPen
+
+        def area(font, char):
+            glyphs = font.getGlyphSet()
+            pen = AreaPen(glyphs)
+            glyphs[font.getBestCmap()[ord(char)]].draw(pen)
+            return abs(pen.value)
+
+        # Compare the regional forms, not the later optical corrections.
+        from build import replace
+
+        with TTFont(self.source) as regional:
+            for char in "差羞搓磋嵯嗟槎瘥蹉羌望程裎微廒搜瘦叟毒碡纛餐餮黄":
+                replace(regional, regional.getBestCmap()[ord(char)], self.forms[char])
+                ratio = area(regional, char) / area(self.original, char)
+                self.assertTrue(0.90 <= ratio <= 1.10, (char, ratio))
 
     def test_proof_rows(self):
         # Heights are relative to the neighbours, so a common baseline shift cancels.
