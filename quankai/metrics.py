@@ -38,7 +38,7 @@ def measure(path):
 
 def main():
     paths = {
-        "tw": ROOT / "cache/TW-Kai.ttf",
+        "tw": ROOT / "cache/TW-Kai-11512.1.ttf",
         "kai": OUT / f"{POSTSCRIPT}.ttf",
         "song": ROOT / "cache/YinshuiSong-Regular.ttf",
     }

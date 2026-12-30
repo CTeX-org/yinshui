@@ -1,19 +1,27 @@
 """Run from the repository root with python quankai/test_quankai.py."""
 
+import csv
+import hashlib
+import re
+import sys
 import unittest
+from pathlib import Path
 
 from candidates import components, hanzi
 from fontTools.ttLib import TTFont
 from mainland import bounds, contours, mainland_forms
 
-from build import POSTSCRIPT, ROOT, verify
+from build import POSTSCRIPT, PROOF_VERSION, ROOT, verify
+
+# CI passes the actual release artifact; the default remains the local proof.
+TARGET = None
 
 
 class ProofTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = ROOT / "cache/TW-Kai.ttf"
-        cls.target = ROOT / "tmp/quankai" / f"{POSTSCRIPT}.ttf"
+        cls.source = ROOT / "cache/TW-Kai-11512.1.ttf"
+        cls.target = TARGET or ROOT / "tmp/quankai" / f"{POSTSCRIPT}.ttf"
         cls.original = TTFont(cls.source)
         cls.output = TTFont(cls.target)
         cls.forms = mainland_forms(cls.original)
@@ -63,7 +71,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 716)
+        self.assertEqual(len(self.forms), 879)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
@@ -71,6 +79,50 @@ class ProofTest(unittest.TestCase):
         # The added stroke in the middle of 角 must extend below the last crossbar.
         self.assertTrue(any(500 < x < 570 and y < -80 for p in self.forms["角"] for x, y, _ in p))
         self.assertIn((491, 632, 633, 768), map(bounds, self.forms["肩"]))
+
+    def test_review(self):
+        with Path(__file__).with_name("review.tsv").open(encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        chars = [r["char"] for r in rows]
+        self.assertEqual(len(chars), len(set(chars)))
+        self.assertLessEqual(set(chars), set(hanzi()))
+        self.assertEqual({r["char"] for r in rows if r["decision"] == "已修订"}, self.forms.keys())
+        flags = [r["serif"] + r["sans"] for r in rows]
+        self.assertEqual([c for c, flag in zip(chars, flags) if flag == "00"], ["黄", "莹"])
+        self.assertEqual([flags.count(f) for f in ("11", "10", "01")], [2215, 20, 88])
+        # Fingerprint the ordered result of candidates.py, not the manual decisions.
+        inventory = "".join(c + flag for c, flag in zip(chars, flags) if flag != "00")
+        self.assertEqual(
+            hashlib.sha256(inventory.encode()).hexdigest(),
+            "e4d38e262e3208dfa43c52993362200c279e5337dbf04f2dffa4c33de0f009e0",
+        )
+        for i, row in enumerate(rows):
+            with self.subTest(char=row["char"]):
+                self.assertEqual(row["unicode"], f"U+{ord(row['char']):04X}")
+                self.assertIn(row["decision"], {"已修订", "底本相符", "风格差异", "需修改", "待确认"})
+                self.assertTrue(row["reason"].strip())
+                self.assertEqual(
+                    [int(row[k]) for k in ("page", "row", "column")], [i // 96 + 1, i % 96 // 6 + 1, i % 6 + 1]
+                )
+
+    def test_identity(self):
+        version = PROOF_VERSION
+        if TARGET is not None:
+            script = (ROOT / "build.py").read_text(encoding="utf-8")
+            version = re.search(r'^VERSION = "([0-9.]+)"$', script, re.MULTILINE)[1]
+        self.assertEqual(self.output["name"].getDebugName(5), f"Version {version}; TW-Kai 11512.1")
+        self.assertEqual(f"{self.output['head'].fontRevision:.3f}", version)
+
+    def test_component_variants(self):
+        for char in "肼胩豚脲腙惰隋隳":
+            old = contours(self.original, self.original.getBestCmap()[ord(char)])
+            self.assertLess(len(self.forms[char]), len(old))
+        for char in "肽脎朕脒腚腼媵滕煳":
+            self.assertNotIn(char, self.forms)
+        self.assertIn((148, 537, 928, 658), map(bounds, self.forms["丽"]))
+        self.assertEqual(len(self.forms["叟"]), 2)
+        self.assertEqual(len(self.forms["珊"]), 4)
+        self.assertIn((520, 296, 894, 737), map(bounds, self.forms["望"]))
 
     def test_proof_rows(self):
         # Heights are relative to the neighbours, so a common baseline shift cancels.
@@ -130,4 +182,8 @@ class ProofTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if "--font" in sys.argv:
+        i = sys.argv.index("--font")
+        TARGET = Path(sys.argv.pop(i + 1))
+        sys.argv.pop(i)
     unittest.main()

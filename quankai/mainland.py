@@ -465,7 +465,284 @@ def falling_head(base, index, start, end, height, ratio=2.65):
 PERSON = {"全": 0, "栓": 0, "拴": 0, "荃": 3, "筌": 5}
 
 
-MOTHER = {"毒": (0, (91, -170, 938, 357)), "碡": (3, (412, -141, 964, 346)), "纛": (5, (202, 326, 868, 502))}
+# Fit each component as one outline, including all of its counters.
+# Values are original contour indices, donor, donor contour count and destination.
+COMPONENTS = {
+    "毒": (range(5), "母", 5, (91, -170, 938, 357)),
+    "碡": (range(3, 8), "母", 5, (412, -141, 964, 346)),
+    "纛": (range(5, 10), "母", 5, (202, 326, 868, 502)),
+    "衲": ((0, 1), "内", 1, (463, -107, 956, 627)),
+    "枘": ((1, 2), "内", 1, (447, -140, 954, 632)),
+    "蚋": ((3, 4, 5), "内", 1, (462, -116, 958, 620)),
+    "述": ((0, 2, 3, 5), "术", 2, (341, 12, 885, 699)),
+    "沭": ((0, 1, 2, 6), "术", 2, (281, -130, 922, 669)),
+    "怵": ((0, 1, 2, 3), "术", 2, (318, -152, 978, 726)),
+    "秫": ((1, 2, 3, 4), "术", 2, (394, -156, 990, 710)),
+    "犟": (range(4), "强", 5, (164, 290, 866, 763)),
+    "襁": ((1, 2, 3, 4), "强", 5, (424, -67, 968, 686)),
+    "糨": ((1, 2, 3, 4), "强", 5, (388, -112, 970, 679)),
+    "懊": (range(6), "奥", 7, (319, -119, 949, 721)),
+    "澳": (range(3, 8), "奥", 7, (276, -134, 988, 762)),
+    "噢": (range(2, 8), "奥", 7, (259, -135, 946, 747)),
+    "燠": ((0, 1, 3, 5, 6, 7), "奥", 7, (389, -107, 960, 733)),
+    "碌": ((0, 1, 4, 5, 6, 7), "录", 5, (415, -146, 966, 758)),
+    "氯": ((0, 1, 2, 5, 7, 8), "录", 5, (88, -149, 560, 413)),
+    "逯": ((0, 1, 3, 4, 6, 7), "录", 5, (374, 2, 899, 727)),
+    "齄": (range(5), "查", 4, (497, -77, 960, 718)),
+    "瘟": ((5, 6), "日", 3, (434, 200, 817, 494)),
+    "沉": ((4, 5), "几", 1, (248, -54, 940, 355)),
+    "微": ((0, 3), "几", 1, (259, -25, 564, 220)),
+    "异": ((1,), "巳", 2, (257, 327, 793, 754)),
+    "致": ((1, 2), "攵", 1, (405, -61, 980, 695)),
+    "拐": (range(3), "另", 2, (423, -137, 951, 626)),
+    "厩": ((0, 1, 2, 3, 5, 6), "既", 5, (292, -82, 968, 573)),
+    "聚": ((0, 5, 8), "乑", 3, (97, -163, 935, 290)),
+    "鄹": ((4, 5), "乑", 3, (91, -112, 639, 303)),
+    "丽": ((0, 5), "一", 1, (148, 537, 928, 658)),
+    "望": (range(3), "月", 3, (520, 296, 894, 737)),
+    "珊": (range(1, 5), "册", 3, (329, -84, 980, 609)),
+    "跚": (range(2, 6), "册", 3, (397, -65, 982, 673)),
+    "虞": (range(5), "吴", 3, (276, -154, 926, 357)),
+    "蜈": (range(3, 8), "吴", 3, (417, -109, 980, 678)),
+    "窗": ((0,), "夂", 2, (331, -6, 668, 257)),
+    "璁": ((2,), "夂", 2, (533, 267, 773, 520)),
+    "呈": ((0,), "王", 1, (126, -84, 903, 374)),
+    "郢": ((0,), "王", 1, (85, -6, 551, 412)),
+    "程": ((1,), "王", 1, (384, -61, 973, 348)),
+    "逞": ((1,), "王", 1, (381, 70, 861, 418)),
+    "埕": ((0,), "王", 1, (357, -66, 962, 416)),
+    "裎": ((1,), "王", 1, (407, -69, 982, 345)),
+    "酲": ((8,), "王", 1, (469, -55, 933, 349)),
+}
+
+# Replace the projecting top bar of 敢 with a folded stroke. Retain both
+# original junctions on the long horizontal immediately below it.
+FOLD = {
+    "敢": (0, 99, 4, 155, 659),
+    "憨": (0, 95, 138, 210, 706),
+    "撖": (0, 46, 98, 352, 619),
+    "澉": (0, 0, 36, 304, 648),
+    "橄": (2, 104, 12, 331, 616),
+    "瞰": (4, 21, 69, 333, 638),
+}
+
+
+def fold(base, k, a, b, left, top):
+    p = base[k]
+    x = p[a][0]
+    r = p[b][0]
+    t = r - x
+    base[k] = section(p, b, a) + [
+        (x + 14, top - t - 9, 1),
+        (left + 48, top - t - 29, 1),
+        (left + 22, top - t - 31, 0),
+        (left, top - t + 1, 1),
+        (left - 5, top - t + 10, 0),
+        (left + 18, top - t + 11, 1),
+        (x - 42, top - 25, 0),
+        (r + 5, top, 1),
+        (r + 24, top + 8, 0),
+        (r + 64, top - 32, 1),
+        (r + 69, top - 41, 0),
+        (r + 50, top - 52, 1),
+        (r + 29, top - 68, 0),
+    ]
+
+
+# The four junctions of the upper horizontal with the vertical stem.
+BARS = {
+    "丰": (0, 64, 86, 119, 151),
+    "害": (0, 102, 119, 0, 19),
+    "割": (0, 18, 35, 58, 78),
+    "豁": (1, 14, 29, 54, 78),
+    "瞎": (4, 18, 33, 56, 73),
+    "耒": (0, 113, 133, 164, 192),
+    "耙": (0, 110, 126, 161, 186),
+    "耕": (0, 112, 128, 161, 188),
+    "耗": (0, 110, 127, 160, 184),
+    "耘": (0, 129, 146, 182, 206),
+    "耔": (1, 83, 99, 131, 157),
+    "耖": (0, 135, 153, 184, 210),
+    "耜": (0, 114, 130, 164, 190),
+    "耦": (5, 106, 125, 156, 183),
+    "耩": (7, 100, 117, 145, 171),
+    "耨": (2, 107, 122, 156, 183),
+    "耠": (4, 175, 4, 26, 44),
+    "耥": (5, 174, 4, 27, 44),
+    "耱": (2, 184, 4, 27, 44),
+    "耪": (3, 105, 121, 155, 183),
+    "籍": (0, 30, 52, 73, 101),
+    "藉": (0, 227, 0, 31, 58),
+    "藕": (7, 214, 0, 31, 57),
+}
+
+
+def horizontal_head(base, index, a, b, c, d):
+    p = base[index]
+    left = bounds(section(p, a, b))[0]
+    right = bounds(section(p, c, d))[2]
+    y = p[a][1]
+    h = p[d][1]
+    t = p[b][1] - y
+    base[index] = (
+        section(p, d, a)
+        + [
+            (left + 46, y - 20, 1),
+            (left + 24, y - 24, 0),
+            (left, y + t * 0.22, 1),
+            (left - 6, y + t * 0.51, 0),
+            (left + 25, y + t * 0.55, 1),
+        ]
+        + section(p, b, c)
+        + [
+            (right - 60, h + t + 14, 1),
+            (right - 33, h + t + 21, 0),
+            (right, h + t * 0.62, 1),
+            (right + 9, h + t * 0.10, 0),
+            (right - 14, h + 7, 1),
+        ]
+    )
+
+
+# Separate the dot from the long falling stroke and reverse its direction.
+BLADE = {
+    "刃": (0, 26, (188, 182, 316, 418)),
+    "仞": (1, 26, (397, 163, 502, 357)),
+    "忍": (0, 22, (191, 340, 288, 498)),
+}
+
+
+# A sloping stroke in 匕, taken from the same font's 它.
+SPOON = {
+    "匕": 0,
+    "北": 1,
+    "背": 3,
+    "柴": 1,
+    "乘": 2,
+    "匙": 4,
+    "疵": 1,
+    "此": 1,
+    "乖": 2,
+    "花": 3,
+    "化": 1,
+    "冀": 9,
+    "呢": 4,
+    "妮": 4,
+    "泥": 5,
+    "尼": 2,
+    "剩": 2,
+    "些": 3,
+    "靴": 5,
+    "燕": 5,
+    "紫": 1,
+    "嘴": 7,
+    "邶": 2,
+    "坭": 1,
+    "茈": 2,
+    "呲": 1,
+    "嵊": 3,
+    "庀": 1,
+    "怩": 4,
+    "昵": 0,
+    "牝": 1,
+    "旎": 4,
+    "砦": 1,
+    "褙": 2,
+    "觜": 6,
+    "訾": 1,
+    "髭": 2,
+    "比": 1,
+    "庇": 2,
+    "屁": 3,
+    "毗": 6,
+    "批": 1,
+    "仳": 2,
+    "昆": 4,
+    "皆": 4,
+    "琵": 3,
+    "毖": 5,
+    "枇": 1,
+    "吡": 3,
+    "秕": 2,
+    "偕": 5,
+    "楷": 1,
+    "揩": 4,
+    "喈": 5,
+    "混": 7,
+    "棍": 4,
+    "陛": 1,
+    "鹿": 5,
+    "砒": 3,
+    "芘": 1,
+    "蒈": 1,
+    "狴": 3,
+    "漉": 10,
+    "妣": 3,
+    "媲": 6,
+    "琨": 4,
+    "蚍": 4,
+    "篦": 6,
+    "舭": 5,
+    "醌": 4,
+    "貔": 3,
+}
+
+# Left side of 敖: extend the stem through the second bar, replacing the dot.
+AO = {
+    "敖": ((0, 1), (54, -108, 539, 713)),
+    "傲": ((1, 2), (239, -100, 597, 688)),
+    "熬": ((0,), (142, 52, 561, 714)),
+    "嗷": ((2, 3), (285, -118, 561, 683)),
+    "廒": ((0, 2), (266, -115, 585, 575)),
+    "遨": ((0, 2), (286, 16, 649, 723)),
+    "獒": ((2,), (130, 214, 521, 745)),
+    "螯": ((0, 2), (121, 198, 536, 740)),
+    "鏊": ((1,), (135, 282, 506, 772)),
+    "聱": ((), (124, 310, 533, 777)),
+}
+
+
+def ao(parts):
+    upper, lower = parts[:2]
+    upper = section(upper, 107, 104) + [(352, 371, 1), (336, 269, 1)]
+    lower = section(lower, 21, 161) + [(298, 260, 1), (306, 364, 1)]
+    return upper + lower
+
+
+# Reconnect the two sides of 臼 across the stem of 叟. Fit the whole group
+# rather than scaling its individual counters independently.
+SOU = {
+    "叟": (range(4), (109, -152, 915, 725)),
+    "嫂": ((0, 1, 4, 5), (408, -130, 986, 733)),
+    "瘦": ((2, 3, 4, 5), (341, -164, 973, 540)),
+    "搜": (range(4), (368, -141, 994, 714)),
+    "艘": ((0, 1, 5, 6), (398, -158, 994, 698)),
+    "嗖": ((0, 1, 4, 5), (315, -146, 963, 721)),
+    "溲": (range(4), (268, -124, 971, 734)),
+    "瞍": ((0, 1, 2, 3, 8), (357, -127, 954, 710)),
+    "螋": (range(3, 7), (403, -81, 960, 775)),
+}
+
+
+def sou(source):
+    stem, counter = source("叟")[:2]
+    sides = fit(source("臼")[0], (142, 262, 796, 656))
+    sides = [
+        (x - round(max(0, x - 280) * 0.32) if i <= 22 or i >= 145 else x, y, f)
+        for i, (x, y, f) in enumerate(sides)
+    ]
+    outline = (
+        section(stem, 64, 20)
+        + [(420, 302, 1)]
+        + section(sides, 145, 25)
+        + [(419, 326, 1)]
+        + section(stem, 25, 60)
+        + [(470, 331, 1)]
+        + section(sides, 29, 143)
+        + [(468, 308, 1)]
+    )
+    return [outline, counter]
+
 
 # First sloping stroke of 反. Raise its right end but retain its connection to the stem.
 REVERSE = {
@@ -550,7 +827,14 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         | FALLING.keys()
         | PERSON.keys()
         | set("痊醛")
-        | MOTHER.keys()
+        | COMPONENTS.keys()
+        | {"壳"}
+        | FOLD.keys()
+        | SPOON.keys()
+        | AO.keys()
+        | SOU.keys()
+        | BARS.keys()
+        | BLADE.keys()
         | REVERSE.keys()
         | SHEEP.keys()
     ):
@@ -561,10 +845,52 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         suffix = []
         if char in SHEEP:
             sheep(base, *SHEEP[char])
-        if char in MOTHER:
-            index, target = MOTHER[char]
-            removed.update(range(index, index + 5))
-            donor = source("母")
+        if char in BLADE:
+            index, start, target = BLADE[char]
+            base[index] = base[index][start:]
+            dot = source("户")[0]
+            suffix.append(fit([(-x, y, f) for x, y, f in reversed(dot)], target))
+        if char in BARS:
+            horizontal_head(base, *BARS[char])
+        if char in SPOON:
+            i = SPOON[char]
+            box = bounds(base[i]) if char != "舭" else (660, 26, 978, 665)
+            base[i] = fit(source("它")[1], box)
+        if char in AO:
+            indices, target = AO[char]
+            if char == "聱":
+                base[0] = section(base[0], 93, 225)
+            removed.update(indices)
+            suffix.append(fit(ao(source("敖")), target))
+        if char == "壳":
+            removed.add(0)
+            base[1] = fit(base[1], (217, -98, 865, 320))
+        if char in FOLD:
+            fold(base, *FOLD[char])
+        if char in COMPONENTS or char in SOU:
+            if char in SOU:
+                indices, target = SOU[char]
+                donor = sou(source)
+            else:
+                indices, template, count, target = COMPONENTS[char]
+                donor = source(template)[:count]
+            removed.update(indices)
+            if char == "望":
+                base[4] = fit(source("王")[0], (135, -108, 929, 263))
+            if char in "窗璁":
+                # A short, thick crossing dot in the enclosed form of 夂.
+                donor[0] = (
+                    donor[0][:3]
+                    + [
+                        (687, 140, 0),
+                        (772, 32, 1),
+                        (809, -52, 0),
+                        (754, -71, 1),
+                        (716, -75, 0),
+                        (663, -15, 1),
+                    ]
+                    + donor[0][19:]
+                )
             left, bottom, right, top = bounds(pt for contour in donor for pt in contour)
             x, y, X, Y = target
             for part in donor:

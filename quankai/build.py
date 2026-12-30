@@ -9,17 +9,22 @@ from tempfile import TemporaryDirectory
 
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
-from mainland import Outline, mainland_forms
-from optical import transforms
+
+if __package__:
+    from .mainland import Outline, mainland_forms
+    from .optical import transforms
+else:
+    from mainland import Outline, mainland_forms
+    from optical import transforms
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA256 = "535a4061443e1cc2ef9cb714653d536076aa73d239a391bf8b43d142a99b4724"
-VERSION = "0.007"
+PROOF_VERSION = "0.007"
 DEFAULT_STAGE = "mixed"
 POSTSCRIPT = "YinshuiQuanKai-Regular"
 
 
-def rename(font: TTFont, stage):
+def rename(font: TTFont, stage, version):
     if stage != "mixed":
         namesuffix = stage.title()
     else:
@@ -29,29 +34,29 @@ def rename(font: TTFont, stage):
     names = {
         1: "Yinshui QuanKai",
         2: "Regular",
-        3: f"{VERSION};{POSTSCRIPT}",
+        3: f"{version};{POSTSCRIPT}",
         4: "Yinshui QuanKai Regular",
-        5: f"Version {VERSION}",
+        5: f"Version {version}; TW-Kai 11512.1",
         6: POSTSCRIPT,
         8: "CTeX-org",
-        10: "Modified from TW-Kai (2026-12-28) by the Ministry of Digital Affairs, with selected mainland Chinese forms.",
+        10: "Yinshui QuanKai Regular is modified from TW-Kai 11512.1 (2026-12-28) by the Ministry of Digital Affairs, with selected mainland Chinese forms.",
         11: "https://github.com/CTeX-org/yinshui",
         13: "Licensed under the SIL Open Font License, Version 1.1.",
         14: "https://openfontlicense.org/",
     }
     if namesuffix:
         names[6] = f"YinshuiQuanKai{namesuffix}-Regular"
-        names[3] = f"{VERSION};{names[6]}"
+        names[3] = f"{version};{names[6]}"
         names[1] += f" {namesuffix}"
         names[4] = names[1] + " Regular"
-    names[10] += f" Proof stage: {stage}."
+        names[10] += f" Proof stage: {stage}."
     for lang, labels in [
         (0x409, names),
         (0x804, {**names, 1: "饮水全楷" + namesuffix, 2: "常规", 4: "饮水全楷" + namesuffix}),
     ]:
         for index, text in labels.items():
             table.setName(text, index, 3, 1, lang)
-    font["head"].fontRevision = float(VERSION)
+    font["head"].fontRevision = float(version)
     font["OS/2"].achVendID = "CTEX"
 
 
@@ -169,30 +174,47 @@ def verify(source: Path, target: Path, forms: dict[str, Outline], stage=DEFAULT_
                 raise ValueError(f"Wrong outline for {name}")
 
 
+def build_font(source: Path, path: Path, version: str, stage=DEFAULT_STAGE) -> str:
+    """Build and verify one file; the caller controls publication and licensing."""
+    if hashlib.sha256(source.read_bytes()).hexdigest() != SOURCE_SHA256:
+        raise ValueError("Expected TW-Kai 11512.1 from 2026-12-28; contour indices are version-specific")
+    with TTFont(source, recalcTimestamp=False) as font:
+        forms = mainland_forms(font)
+        expected = apply(font, forms, stage)
+        if stage == "mixed":
+            font["hhea"].ascent = font["OS/2"].sTypoAscender = 901
+            font["hhea"].descent = font["OS/2"].sTypoDescender = -123
+            font["OS/2"].usWinAscent = 928
+            font["OS/2"].usWinDescent = 208
+        rename(font, stage, version)
+        font.save(path)
+    verify(source, path, forms, stage, expected)
+    with TTFont(path) as result, TTFont(source) as original:
+        names = result["name"]
+        if (
+            names.getDebugName(0) != original["name"].getDebugName(0)
+            or not names.getDebugName(5).startswith(f"Version {version};")
+            or f"{result['head'].fontRevision:.3f}" != version
+            or (stage == "mixed" and names.getDebugName(6) != POSTSCRIPT)
+        ):
+            raise ValueError("QuanKai identity or source copyright mismatch")
+    return f"{len(forms)} regional variants, {len(expected)} total changed glyphs"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "cache/TW-Kai.ttf")
+    parser.add_argument("--source", type=Path, default=ROOT / "cache/TW-Kai-11512.1.ttf")
     parser.add_argument("--out", type=Path, default=ROOT / "tmp/quankai")
     parser.add_argument("--stage", choices=("regional", "balanced", "mixed"), default=DEFAULT_STAGE)
     args = parser.parse_args()
     if hashlib.sha256(args.source.read_bytes()).hexdigest() != SOURCE_SHA256:
-        parser.error("Expected TW-Kai.ttf from 2026-12-28; contour indices are version-specific")
+        parser.error("Expected TW-Kai 11512.1 from 2026-12-28; contour indices are version-specific")
     if args.out.resolve().is_relative_to((ROOT / "dist").resolve()):
         parser.error("Use a directory outside the release tree")
     args.out.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=args.out) as folder:
         path = Path(folder) / f"{POSTSCRIPT}.ttf"
-        with TTFont(args.source, recalcTimestamp=False) as font:
-            forms = mainland_forms(font)
-            expected = apply(font, forms, args.stage)
-            if args.stage == "mixed":
-                font["hhea"].ascent = font["OS/2"].sTypoAscender = 901
-                font["hhea"].descent = font["OS/2"].sTypoDescender = -123
-                font["OS/2"].usWinAscent = 928
-                font["OS/2"].usWinDescent = 208
-            rename(font, args.stage)
-            font.save(path)
-        verify(args.source, path, forms, args.stage, expected)
+        report = build_font(args.source, path, PROOF_VERSION, args.stage)
         ofl = (ROOT / "OFL.txt").read_text(encoding="utf-8")
         license_text = ofl[ofl.index("This Font Software is licensed") :]
         (args.out / "OFL.txt").write_text(
@@ -201,7 +223,7 @@ def main():
             encoding="utf-8",
         )
         dest = path.replace(args.out / path.name)
-        print(f"{dest}: {len(forms)} regional variants, {len(expected)} total changed glyphs")
+        print(f"{dest}: {report}")
 
 
 if __name__ == "__main__":

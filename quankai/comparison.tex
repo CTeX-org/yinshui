@@ -4,7 +4,7 @@
 \usepackage{xcolor}
 \pagestyle{empty}\topskip=0pt\parindent=0pt\unitlength=1bp
 \definecolor{jade}{HTML}{00665C}\definecolor{gray}{HTML}{4B5D60}\definecolor{border}{HTML}{CDD9D5}
-\def\tw{cache/TW-Kai.ttf}
+\def\tw{cache/TW-Kai-11512.1.ttf}
 \def\reg{tmp/regional/YinshuiQuanKai-Regular.ttf}
 \def\bal{tmp/balanced/YinshuiQuanKai-Regular.ttf}
 \def\kai{tmp/quankai/YinshuiQuanKai-Regular.ttf}
@@ -36,5 +36,13 @@
 \page{饮水全楷\quad 同字号、同基线混排}{每行首尾为参照字体，中间为全楷。两组只改变全楷，排版时不另加缩放或位移。}
 \note{20}{283}{调整前}\mix{280}{\song}{宋体}{\bal}\mix{250}{\hei}{黑体}{\bal}\mix{220}{\wen}{文楷}{\bal}\mix{190}{\fang}{仿宋}{\bal}\bar{166}
 \note{20}{139}{调整后}\mix{136}{\song}{宋体}{\kai}\mix{106}{\hei}{黑体}{\kai}\mix{76}{\wen}{文楷}{\kai}\mix{46}{\fang}{仿宋}{\kai}
+\finish
+\renewcommand\examples[3]{\put(#1,288){\color{jade}\face{\song}{13}{#3}}%
+\put(#1,234){\face{#2}{31}{肼豚惰隋望}}%
+\put(#1,182){\face{#2}{31}{丽珊虞窗敢}}%
+\put(#1,130){\face{#2}{31}{叟搜聚敖藕}}%
+\put(#1,78){\face{#2}{31}{微壳异懊瘟}}}
+\page{饮水全楷\quad 逐字复核选例}{依次看月内双横、部件替换、共用笔画和包围结构。中列只改地区笔形，未作字面校准。}
+\examples{21}{\tw}{全字库楷书}\examples{200}{\reg}{饮水全楷}\examples{379}{\song}{饮水宋体}
 \finish
 \end{document}

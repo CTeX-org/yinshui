@@ -7,7 +7,10 @@
 | 宋体 | 思源宋体 SC，全量静态 OTF | Regular、Bold |
 | 黑体 | 思源黑体 SC，全量静态 OTF | Regular、Bold |
 | 文楷 | 霞鹜文楷 GB 轻便版 | Regular |
+| 全楷 | 全字库正楷体（TW-Kai） | Regular |
 | 朱雀仿宋 | 朱雀仿宋 | Regular |
+
+文楷仍是默认楷体。全楷提供另一种选择，地区字形修订和混排调整见[全楷修订与校样](../guides/quankai.md)。
 
 底本版本、来源和摘要见 [build.py](../../build.py) 的字体族定义和 `FONTS`。转换与度量要求见[字体构建与验证](../architecture/font-build.md)。
 

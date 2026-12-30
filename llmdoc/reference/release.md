@@ -13,14 +13,15 @@ python ctan.py pack
 
 [ctan.py](../../ctan.py) 的 `pack` 按 `build.FONTS` 检查文件及字体内部版本，填入[手册模板](../../ctan/yinshui.tex)的参数，排版并检查 PDF 嵌入的字体。日期优先取 `SOURCE_DATE_EPOCH`，否则取最近一次提交的 UTC 日期。
 
-`yinshui-<版本号>-ctan.zip` 只有一层 `yinshui/` 目录。`check_archive` 核对归档。成员来自以下清单，不是整个输出目录：
+`yinshui-<版本号>-ctan.zip` 以 `yinshui/` 为唯一顶层目录。`check_archive` 核对归档。成员来自以下清单，不是整个输出目录：
 
-- `FONTS` 的六个 TTF，以及生成的 `yinshui.tex`、`yinshui.pdf`。
-- `PACKAGED_FILES` 指定的[包 README](../../ctan/README.md)、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。不含 `SHA256SUMS` 或 `ctan.py`。
+- `FONTS` 的七个 TTF，以及生成的 `yinshui.tex`、`yinshui.pdf`。
+- `PACKAGED_FILES` 指定的[包 README](../../ctan/README.md)、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。
+- `PACKAGED_FILES` 还列出 `quankai/` 下的九个文件：`build.py`、`mainland.py`、`optical.py`、`moon.tsv`、`grass.tsv`、`dots.tsv`、`candidates.py`、`test_quankai.py` 和 `review.tsv`。压缩包不含校样脚本、样章、`SHA256SUMS` 或 `ctan.py`。
 
 ## 从预发布到 CTAN
 
-1. [build 工作流](../../.github/workflows/build.yml)在推送到 `main`、推送 `v*` 标签、PR 或手动触发时构建和打包。CI 收集 `dist/`；版本标签还须匹配 `VERSION`，随后用 `dist/*` 创建 GitHub 预发布版。与 CTAN 压缩包不同，这里没有按字体清单筛选文件。
+1. [build 工作流](../../.github/workflows/build.yml)在推送到 `main`、推送 `v*` 标签、PR 或手动触发时构建和打包。CI 用 `python quankai/test_quankai.py --font dist/YinshuiQuanKai-Regular.ttf` 测试正式输出，在 `dist/` 中用 `sha256sum --check SHA256SUMS` 核对摘要，再收集 `dist/`；版本标签还须匹配 `VERSION`，随后用 `dist/*` 创建 GitHub 预发布版。与 CTAN 压缩包不同，这里没有按字体清单筛选文件。
 2. [ctan-upload 工作流](../../.github/workflows/ctan-upload.yml)单独手动触发，按标签下载已有 Release 的压缩包，不重新构建。默认 `dry_run` 只做远端校验。`submit` 检查是否已有同版，区分新包与更新，校验失败则停止。
 3. 关闭 `dry_run` 时，工作流先检查 `ctan-release` 环境及必需审批人，获批后才上传。成功后将 Release 改为正式版并标为最新。CTAN 仍需人工审核，上传成功不等于已经收录。
 
