@@ -11,7 +11,7 @@ from candidates import components, hanzi
 from fontTools.ttLib import TTFont
 from mainland import bounds, contours, mainland_forms
 
-from build import POSTSCRIPT, PROOF_VERSION, ROOT, verify
+from build import POSTSCRIPT, PROOF_VERSION, ROOT, replace, verify
 
 # CI passes the actual release artifact; the default remains the local proof.
 TARGET = None
@@ -177,13 +177,75 @@ class ProofTest(unittest.TestCase):
             return abs(pen.value)
 
         # Compare the regional forms, not the later optical corrections.
-        from build import replace
-
         with TTFont(self.source) as regional:
             for char in "差羞搓磋嵯嗟槎瘥蹉羌望程裎微廒搜瘦叟毒碡纛餐餮黄":
                 replace(regional, regional.getBestCmap()[ord(char)], self.forms[char])
                 ratio = area(regional, char) / area(self.original, char)
                 self.assertTrue(0.90 <= ratio <= 1.10, (char, ratio))
+
+    def test_component_widths(self):
+        from statistics import median
+
+        from fontTools.pens.pointInsidePen import PointInsidePen
+
+        # All probes are on isolated sections of a single stroke, in the
+        # original 1024-unit grid, before any whole-glyph transformations.
+        def width(glyph, vertical, cuts, span):
+            measures = []
+            for cut in cuts:
+                ink = []
+                for pos in range(*span):
+                    xy = (pos + 0.5, cut + 0.5)
+                    pen = PointInsidePen(None, xy if vertical else xy[::-1])
+                    glyph.draw(pen)
+                    if pen.getResult():
+                        ink.append(pos)
+                self.assertTrue(ink)
+                self.assertEqual(ink, list(range(ink[0], ink[-1] + 1)))
+                self.assertGreater(ink[0], span[0])
+                self.assertLess(ink[-1], span[1] - 1)
+                measures.append(len(ink))
+            return median(measures)
+
+        probes = [
+            # Character, stroke is vertical, three cuts, search interval.
+            ("齄", True, (201, 210, 219), (564, 656)),
+            ("鄹", True, (131, 140, 149), (340, 425)),
+            ("珊", True, (180, 194, 209), (620, 722)),
+            ("跚", True, (218, 231, 246), (664, 756)),
+            ("蚋", True, (55, 75, 95), (850, 954)),
+            ("述", True, (265, 275, 285), (531, 607)),
+            ("襁", True, (238, 248, 258), (716, 811)),
+            ("嗷", True, (75, 87, 99), (296, 411)),
+            ("虞", False, (550, 580, 610), (275, 356)),
+            ("鏊", False, (258, 267, 276), (611, 715)),
+            ("螯", False, (260, 271, 282), (574, 676)),
+        ]
+        original = self.original.getGlyphSet()
+        with TTFont(self.source) as regional:
+            for char, vertical, cuts, span in probes:
+                with self.subTest(char=char):
+                    name = regional.getBestCmap()[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    before = width(original[name], vertical, cuts, span)
+                    after = width(regional.getGlyphSet()[name], vertical, cuts, span)
+                    self.assertAlmostEqual(after, before, delta=3)
+
+    def test_component_counters(self):
+        # Keep the original counters of 虫 and the original mouth above 天.
+        for char, indices in [("襁", (2, 3)), ("糨", (3, 4)), ("虞", (2, 3))]:
+            for i in indices:
+                self.assertIn(self.original_parts(char)[i], self.forms[char], char)
+        for char, k in [("珊", 2), ("跚", 3)]:
+            old = self.original_parts(char)
+            self.assertIn(old[k], self.forms[char])
+            self.assertNotIn(old[k + 1], self.forms[char])
+            self.assertIn(old[k + 2], self.forms[char])
+        for char in "齄鄹聚虞珊跚述沭怵秫襁糨芮衲枘蚋致氯嗷鏊螯獒聱熬遨傲栓拴荃筌":
+            with self.subTest(char=char):
+                for contour in self.forms[char]:
+                    self.assertGreater(len(contour), 2)
+                    self.assertTrue(all(a[:2] != b[:2] for a, b in zip(contour, contour[1:] + contour[:1])))
 
     def test_proof_rows(self):
         # Heights are relative to the neighbours, so a common baseline shift cancels.
