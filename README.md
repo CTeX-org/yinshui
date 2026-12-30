@@ -74,6 +74,8 @@ pdfLaTeX、dvipdfmx 和 upLaTeX 不处理 OpenType 特性，只按码位映射�
 
 ## 构建
 
+饮水全楷单独试制，构建和三列样章见[全楷实验指南](llmdoc/guides/quankai.md)。以下步骤只针对正式字体。
+
 需要 Python 3.11 或更高版本，依赖只有 fontTools。
 
 ```sh
