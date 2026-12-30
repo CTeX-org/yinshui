@@ -217,7 +217,9 @@ class ProofTest(unittest.TestCase):
             ("述", True, (265, 275, 285), (531, 607)),
             ("襁", True, (238, 248, 258), (716, 811)),
             ("嗷", True, (75, 87, 99), (296, 411)),
-            ("虞", False, (550, 580, 610), (275, 356)),
+            ("珊", False, (596, 612, 634), (268, 400)),
+            ("跚", False, (640, 656, 675), (309, 432)),
+            ("虞", False, (530, 550, 570), (275, 356)),
             ("鏊", False, (258, 267, 276), (611, 715)),
             ("螯", False, (260, 271, 282), (574, 676)),
         ]
@@ -231,11 +233,21 @@ class ProofTest(unittest.TestCase):
                     after = width(regional.getGlyphSet()[name], vertical, cuts, span)
                     self.assertAlmostEqual(after, before, delta=3)
 
+            # The final bar and the lower edge of 日 should be comparable.
+            name = regional.getBestCmap()[ord("齄")]
+            glyph = regional.getGlyphSet()[name]
+            for span in [(-100, 0), (10, 105)]:
+                self.assertAlmostEqual(width(glyph, False, (670, 703, 740), span), 40, delta=5)
+
     def test_component_counters(self):
-        # Keep the original counters of 虫 and the original mouth above 天.
-        for char, indices in [("襁", (2, 3)), ("糨", (3, 4)), ("虞", (2, 3))]:
+        # Keep the original counters of 虫. Translate both contours of 口
+        # together so its centre is aligned with the stem below it.
+        for char, indices in [("襁", (2, 3)), ("糨", (3, 4))]:
             for i in indices:
                 self.assertIn(self.original_parts(char)[i], self.forms[char], char)
+        mouth = self.forms["虞"][1:3]
+        for before, after in zip(self.original_parts("虞")[2:4], mouth, strict=True):
+            self.assertEqual([(x - 43, y, flag) for x, y, flag in before], after)
         for char, k in [("珊", 2), ("跚", 3)]:
             old = self.original_parts(char)
             self.assertIn(old[k], self.forms[char])
