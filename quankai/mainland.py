@@ -222,44 +222,37 @@ BONE = {
     "猾": ((2, 3), (552, 415, 752, 624)),
 }
 
-# Outer contour and endpoints of the removed stroke, inner contour and slice,
-# then the two stroke origins, length and weight. A glyph may have several moons.
-MOON = {
-    "骸": [(2, 0, 17, 3, 0, 12, (261, 205, 248, 94, 115, 43))],
-    "骱": [(2, 108, 123, 3, 0, 13, (208, 210, 195, 98, 113, 42))],
-    "骰": [(0, 0, 15, 1, 0, 13, (223, 204, 209, 94, 112, 42))],
-    "骷": [(0, 0, 18, 1, 0, 11, (239, 205, 226, 94, 115, 43))],
-    "骶": [(6, 28, 37, 8, 0, 15, (218, 276, 202, 176, 87, 38))],
-    "骺": [(2, 28, 38, 4, 0, 12, (249, 257, 236, 163, 88, 36))],
-    "髁": [(8, 0, 16, 9, 0, 12, (214, 192, 198, 83, 114, 42))],
-    "髀": [(8, 0, 17, 9, 0, 13, (224, 191, 211, 83, 115, 42))],
-    "髂": [(6, 0, 17, 7, 0, 12, (195, 192, 178, 84, 102, 41))],
-    "髑": [(7, 0, 15, 8, 0, 11, (236, 187, 223, 80, 113, 42))],
-    "骨": [(0, 0, 16, 1, 0, 14, (378, 235, 367, 104, 171, 49))],
-    "滑": [(3, 0, 10, 4, 7, 20, (502, 196, 495, 83, 148, 46))],
-    "骼": [(4, 0, 18, 5, 0, 12, (213, 209, 200, 99, 114, 43))],
-    "髓": [
-        (5, 0, 17, 6, 0, 11, (204, 211, 190, 101, 109, 43)),
-        (1, 61, 71, 2, 3, 14, (680, 222, 669, 144, 109, 36)),
-    ],
-    "猾": [(4, 68, 76, 5, 7, 20, (575, 200, 564, 82, 142, 46))],
-}
+
+def section(points, first, last):
+    """Follow the original contour, allowing the retained arc to wrap around."""
+    return points[first : last + 1] if first <= last else points[first:] + points[: last + 1]
+
+
+def moon_recipes():
+    recipes = {}
+    for row in Path(__file__).with_name("moon.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        char, *values = row.split()
+        k, first, last, inner, start, end, extra, *geometry = map(int, values)
+        recipes.setdefault(char, []).append((k, first, last, inner, start, end, extra, geometry))
+    return recipes
 
 
 def fix_moons(base, edits):
     # Splice both horizontals into the left stem before removing any contours.
     removed = set()
-    for k, first, last, inner, start, end, geometry in edits:
+    for k, first, last, inner, start, end, extra, geometry in edits:
         outer, counter = base[k], base[inner]
         x, y, x2, y2, width, weight = geometry
-        base[k] = (
-            outer[last:]
-            + outer[: first + 1]
-            + counter[start : end + 1]
-            + stroke(x, y, width, weight)
-            + stroke(x2, y2, width + 4, weight)
-        )
-        removed.add(inner)
+        retained = section(outer, last, first)
+        # Some open stems share a contour with the upper stroke, others have
+        # no intervening arc at all. Never delete the containing contour.
+        if start != end:
+            retained += section(counter, start, end)
+        if k != inner:
+            removed.add(inner)
+        base[k] = retained + stroke(x, y, width, weight) + stroke(x2, y2, width + 4, weight)
+        if extra >= 0:
+            removed.add(extra)
     return removed
 
 
@@ -282,9 +275,10 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         return contours(font, cmap[ord(char)])
 
     grass = grass_recipes()
+    moons = moon_recipes()
     ice = {row[0]: row[1:] for row in ICE}
     forms = {}
-    for char in sorted(grass.keys() | ice.keys() | MOON.keys() | BONE.keys()):
+    for char in sorted(grass.keys() | ice.keys() | moons.keys() | BONE.keys()):
         # All components address original contour indices, even when combined.
         base = source(char)
         removed = set()
@@ -304,10 +298,8 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
             removed.update(indices)
             strokes = source(donor)
             suffix.extend([fit(strokes[dot], hi), fit(strokes[rise], lo)])
-        if char in MOON:
-            removed.update(fix_moons(base, MOON[char]))
-            if char in ("骶", "骺"):
-                removed.add(MOON[char][0][0] + 1)  # Both strokes touch the right stem.
+        if char in moons:
+            removed.update(fix_moons(base, moons[char]))
         if char in BONE:
             holes, fr = BONE[char]
             removed.update(holes)

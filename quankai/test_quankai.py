@@ -49,6 +49,19 @@ class ProofTest(unittest.TestCase):
         self.assertIn((160, 301, 302, 410), boxes)
         self.assertIn((101, 38, 331, 254), boxes)
 
+    def test_moons_with_shared_contours(self):
+        # The body must survive when the inner strokes share its contour.
+        for char in "瘠霄肖消":
+            with self.subTest(char=char):
+                base = contours(self.original, self.original.getBestCmap()[ord(char)])
+
+                def bbox(parts):
+                    return bounds([point for part in parts for point in part])
+
+                self.assertEqual(bbox(self.forms[char]), bbox(base))
+        self.assertNotIn("煳", self.forms)
+        self.assertEqual(len(self.forms["膜"]), 6)
+
     def test_decomposition(self):
         self.assertEqual(len(set(hanzi())), 6763)
         parts = {"茨": set("艹次"), "次": set("冫欠"), "冫": {"冫"}}
