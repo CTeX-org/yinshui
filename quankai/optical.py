@@ -42,13 +42,54 @@ def balance(char, glyph, ink):
     return Transform(sx, sy, (1 - sx) * 512, (1 - sy) * centre + dy)
 
 
-def transforms(font: TTFont):
+# The balanced level-1 centroid is 0.283 em. Match Song (0.381 em),
+# keeping a small side bearing even for the longest brush strokes.
+def align(glyph, local):
+    def axis(lo, hi, scale, offset, lower, upper, centre, target):
+        lo, hi = lo * scale + offset, hi * scale + offset
+        factor = min(1.104, (upper - lower) / max(1, hi - lo))
+        shift = max(lower - factor * lo, min(target - centre * factor, upper - factor * hi))
+        return scale * factor, offset * factor + shift
+
+    sx, dx = axis(glyph.xMin, glyph.xMax, local.sx, local.dx, 12, 1012, 512, 512)
+    sy, dy = axis(glyph.yMin, glyph.yMax, local.sy, local.dy, -110, 892, 290, 390)
+    return Transform(sx, sy, dx, dy)
+
+
+def transforms(font: TTFont, mixed: bool):
     if font["head"].unitsPerEm != 1024:
         raise ValueError("Expected TW-Kai design grid")
     glyf = font["glyf"]
     glyphs = font.getGlyphSet()
     for code, name in font.getBestCmap().items():
         if not (0x3400 <= code <= 0x4DBF or 0x4E00 <= code <= 0x9FFF or 0xF900 <= code <= 0xFAFF):
+            if mixed and (
+                0x2E80 <= code <= 0x2FDF or 0x3041 <= code <= 0x31FF or code in (0x3005, 0x3006, 0x3007)
+            ):
+                if glyf[name].numberOfContours:
+                    yield chr(code), name, align(glyf[name], Transform())
+            elif mixed and (0x3000 <= code <= 0x303F or 0xFF01 <= code <= 0xFF60 or chr(code) in "“”‘’…⋯—"):
+                glyph = glyf[name]
+                if not glyph.numberOfContours:
+                    continue
+                if chr(code) in "，。、；：！？":
+                    # Mainland horizontal punctuation is left-aligned. Retain the
+                    # original centred outlines for vertical substitution.
+                    x, y = {
+                        "，": (110, -95),
+                        "。": (75, -61),
+                        "、": (63, -26),
+                        "；": (167, -61),
+                        "：": (167, 28),
+                        "！": (185, 0),
+                        "？": (61, 0),
+                    }[chr(code)]
+                    yield chr(code), name, Transform(dx=x - glyph.xMin, dy=y - glyph.yMin)
+                elif chr(code) in "…⋯—":
+                    sx = 1024 / (glyph.xMax - glyph.xMin) if code == 0x2014 else 1
+                    yield chr(code), name, Transform(sx, 1, 512 * (1 - sx), 390 - (glyph.yMin + glyph.yMax) / 2)
+                else:
+                    yield chr(code), name, Transform(dy=84)
             continue
         glyph = glyf[name]
         if glyph.isComposite() or glyph.numberOfContours <= 0:
@@ -56,5 +97,7 @@ def transforms(font: TTFont):
         ink = StatisticsPen(glyphs)
         glyphs[name].draw(ink)
         transform = balance(chr(code), glyph, ink)
+        if mixed:
+            transform = align(glyph, transform)
         if transform != Transform():
             yield chr(code), name, transform

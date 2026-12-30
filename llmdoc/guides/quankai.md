@@ -2,17 +2,36 @@
 
 饮水全楷（Yinshui QuanKai）以全字库正楷体为底本，选用 SIL OFL 1.1。它是独立的试验字体，不替代文楷，不放入 `dist/`。当前目标是按大陆常用规范逐批修订，不能把未审字形视为已经符合该标准。
 
-## 复现样章
+## 复现三列样章
 
 在仓库根目录按 [requirements.txt](../../requirements.txt) 安装依赖。取[官方数据集](https://data.gov.tw/dataset/5961)中 2026 年 12 月 28 日的楷体包，将主文件放到 `cache/TW-Kai.ttf`。官方地址滚动更新，需留存此版；[构建脚本](../../quankai/build.py)先核对 SHA-256，不能只凭文件名更换底本。样章另需 XeLaTeX 和[正式构建](../architecture/font-build.md)生成的饮水宋体。
 
 ```sh
-python quankai/build.py
+python3 quankai/build.py
 cp dist/YinshuiSong-Regular.ttf cache/
 xelatex -no-shell-escape -halt-on-error -output-directory=tmp/quankai quankai/specimen.tex
 ```
 
-字体、全楷单独使用的 `OFL.txt` 和 [三列样章](../../quankai/specimen.tex)的 PDF 都在 `tmp/quankai/`。字体构建本身不需要宋体和 TeX，不下载文件。样章从左到右为全字库楷书、饮水全楷、饮水宋体，保持同字号和基线；前两列用来查改动，第三列只参照结构，不描摹宋体的笔形。
+字体、全楷单独使用的 `OFL.txt` 和 [三列样章](../../quankai/specimen.tex)的 PDF 都在 `tmp/quankai/`。字体构建本身不需要宋体和 TeX，不下载文件。默认三列从左到右为全字库楷书、饮水全楷混排版（`mixed`）、饮水宋体，保持同字号和基线；前两列用来查改动，第三列只参照结构，不描摹宋体的笔形。
+
+## 复现三阶段比较样章
+
+[三阶段比较样章](../../quankai/comparison.tex)把地区修订、字面校准和混排调整分成三页。每个阶段只生成一个 `YinshuiQuanKai-Regular.ttf`，文件名相同，须分目录保存。在仓库根目录执行以下命令。若 `cache/` 已有下列四款正式字体的常规字重，可跳过复制步骤。
+
+```sh
+cp dist/YinshuiSong-Regular.ttf dist/YinshuiHei-Regular.ttf \
+   dist/YinshuiWenKai-Regular.ttf dist/YinshuiZhuqueFang-Regular.ttf cache/
+python3 quankai/build.py --stage regional --out tmp/regional
+python3 quankai/build.py --stage balanced --out tmp/balanced
+python3 quankai/build.py --stage mixed --out tmp/quankai
+xelatex -no-shell-escape -halt-on-error -output-directory=tmp/quankai quankai/comparison.tex
+```
+
+打开 `tmp/quankai/comparison.pdf`，按页比较：
+
+1. 第一页中列用 `regional`，与底本只比地区笔形，右列宋体供核对结构。这里的中列不同于默认三列样章。
+2. 第二页对照 `regional` 和 `balanced`，看「骨」「苦」与同组邻字的高低、大小，再看正文。
+3. 第三页分别用宋体、黑体、文楷和仿宋排首尾文字，中间的全楷从 `balanced` 换成 `mixed`。保持字号和基线不变，排版时不另加缩放或位移。
 
 ## 地区字形与输出
 
@@ -20,16 +39,18 @@ xelatex -no-shell-escape -halt-on-error -output-directory=tmp/quankai quankai/sp
 
 首批改草字头、次字部件和骨字部件。一个字内可能有多个待改部件。例如「髓」左侧骨字旁和右下方各有一个「月」，两处都要检查内笔。先按底本的轮廓编号做完所有替换，再统一删去不再需要的轮廓。「资」原来就是两点水，保留作参照。「薄」「藏」不能仅按矩形缩放，要让草字头末端伸进下方笔画的留白。每次调整先检查放大单字，再看词组和小四、五号正文。切换底本时必须重审轮廓索引和连接点。
 
-保存后重新打开字体，逐项核对字形顺序、映射、排版表、步进和横竖排原点，检查修改集合之外的轮廓记录没有变化。字形左端和顶端改变时，左边距和上边距也要相应调整。程序校验不能取代目视审字。
+`build.py` 的 `apply` 在完成该阶段的轮廓变换后、保存字体前，为改动的字形计算预期摘要。保存后，`verify` 重新打开字体，核对摘要，并检查底本中其余字形的轮廓记录没有变化。字形左端和顶端改变时，左边距和上边距要相应调整，保持步进和横竖排原点不变。
+
+回读 `mixed` 时，程序先在底本副本中补入同样的竖排替代字形和替换规则，再以此核对字形顺序、`GSUB` 和追加的竖排轮廓。其他阶段直接与底本核对字形顺序和 `GSUB`。所有阶段的 `cmap`、`GPOS`、`GDEF` 均须与原底本一致。程序校验不能取代目视审字。
 
 ## 从地区差异筛选部件
 
 在同一套 Noto CJK 常规字重 TTC 内比较 SC、TC 字体的字形编号。先确认两者共用一张 CFF 表，不能跨不相关字体比较编号。下例使用本地 Noto Serif CJK、Noto Sans CJK 以及 [CJKVI 的 ids.txt](https://github.com/cjkvi/cjkvi-ids/blob/86b4d16159f0079437870408f0ca186e529015db/ids.txt)。这些文件只用于筛选，不参与轮廓构建。
 
 ```sh
-python quankai/candidates.py cache/NotoSerifCJK-Regular.ttc cache/NotoSansCJK-Regular.ttc cache/ids.txt
-python quankai/test_quankai.py
-python quankai/proof.py
+python3 quankai/candidates.py cache/NotoSerifCJK-Regular.ttc cache/NotoSansCJK-Regular.ttc cache/ids.txt
+python3 quankai/test_quankai.py
+python3 quankai/proof.py
 ```
 
 [筛选脚本](../../quankai/candidates.py)遍历 GB 2312 汉字，取宋黑差异的并集，按汉字结构描述序列（IDS）递归收集部件，输出 `tmp/quankai/candidates.tsv`。本轮两个 TTC 的 SHA-256 前 12 位分别为 `93069d8e9e45`、`b76b04332030`，共筛出 2,323 字。部件列包含字本身和拆出的子部件，是集合，不表示部件的位置和出现次数。不同部件清单会重叠；修了一个部件的字仍需检查其他部件。印刷体差异也不一定适用于楷体。
@@ -48,12 +69,18 @@ python quankai/proof.py
 
 ## 整体缩放前，先查全楷内部的高低差
 
-执行 `python quankai/metrics.py`，按真实曲线积分计算墨迹重心，并测量外框中心、顶端、底端、高和宽。三款字体都换算为每 em 1000 单位。`tmp/quankai/metrics.tsv` 包含 GB 2312 的全部汉字。脚本只做测量，不改字体。
+执行 `python3 quankai/metrics.py`，按真实曲线积分计算墨迹重心，并测量外框中心、顶端、底端、高和宽。三款字体都换算为每 em 1000 单位。`tmp/quankai/metrics.tsv` 包含 GB 2312 的全部汉字。脚本只做测量，不改字体。
 
 保留两行回归样本：「髂髑骨滑骼髓」和「菌苛苦葵蕾莉」。分别比较第三个字和同一行其余五字的均值，再用底本区分原有差异和修订引起的差异。「骨」较高且窄，「苦」上下都收，墨迹重心却接近同一行的平均值。不能把所有字的墨迹重心强行移到同一高度。应按相近的结构和笔画密度分组，结合上下留白、自然正文和放大样张逐批检查，再决定哪些字需要局部修订。
 
-[字面校准](../../quankai/optical.py)在地区修订之后、混排之前执行。使用 `--stage regional --out tmp/regional` 和 `--stage balanced --out tmp/balanced` 可分别构建两个阶段的 TTF。后者按底本的 1024 单位字框测量基本区、扩展 A 和兼容汉字的墨迹面积与外框，依据墨迹多少设定参考宽高，对常规字形只补偿一部分差异。过于窄、矮或稀疏的字保留自然比例。外框中心和墨迹重心共同决定上下移动量，限在 30 单位以内；「骨」「苦」另用复核后的参数。变换轮廓时清除对应字形已不适用的指令，不改变其他字形的指令。回读检查使用变换前算出的期望轮廓摘要，不把单纯的字面调整计入地区修订数。
+[字面校准](../../quankai/optical.py)在地区修订之后、混排之前执行。使用 `--stage regional --out tmp/regional` 和 `--stage balanced --out tmp/balanced` 可分别构建两个阶段的 TTF。后者按底本的 1024 单位字框测量基本区、扩展 A 和兼容汉字的墨迹面积与外框，依据墨迹多少设定参考宽高，对常规字形只补偿一部分差异。过于窄、矮或稀疏的字保留自然比例。外框中心和墨迹重心共同决定上下移动量，限在 30 单位以内；「骨」「苦」另用复核后的参数。变换轮廓时清除对应字形已不适用的指令，不改变其他字形的指令。单纯的字面调整不计入地区修订数。
 
 ## 与饮水系列混排
 
-全部字形修订完毕后，参照朱雀仿宋的流程，用饮水宋体作基准，重新测量全楷的平均墨迹重心、字面大小和相邻字留白，再决定放大比例和上移量。不能沿用朱雀仿宋的参数，尤其要区分两种字体的每 em 单位数。验证时再检查中西文基线、长笔画与标点、横竖排原点及小字号正文。
+默认阶段是 `mixed`。[字面校准脚本](../../quankai/optical.py)的 `align` 使用全楷每 em 1024 单位的坐标，不沿用朱雀仿宋的参数。横纵两轴分别计算混排这一步的缩放倍数，每轴最高为 1.104 倍，并限制位移，使横向范围不超出 12 至 1012，纵向范围不超出 −110 至 892。横向以 512 为中心，纵向以把参考点从 290 移到 390 为目标。长笔画可能限制缩放和移动幅度，并非每个字都上移 100 单位。
+
+- 汉字先校准字面，再做混排调整。部首、假名等（`U+2E80–U+2FDF`、`U+3041–U+31FF`、`U+3005–U+3007`）跳过字面校准，直接做混排调整。
+- 标点和全角符号等另行处理。横排的「，。、；：！？」七种标点分别左移，并按各自的目标位置调整下沿。移动前，`build.py` 的 `keep_vertical` 在字形表末尾追加七个原形副本，保留原有横竖排度量，通过 `GSUB` 的 `vert` 特性在竖排时换回原形。
+- 「…」「⋯」「—」的外框纵向中心移到 390，破折号还要把外框宽度调到 1024。其余落入标点分支的字形（`U+3000–U+303F`、`U+FF01–U+FF60` 和弯引号，排除上面已处理的字符）上移 84 单位。空白字形不作调整。
+
+目视复核时还要检查中西文基线、长笔画与标点、横竖排原点及小字号正文。

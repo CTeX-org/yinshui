@@ -83,6 +83,46 @@ class ProofTest(unittest.TestCase):
             self.assertLess(abs(focus.yMax - focus.yMin - sum(heights) / 5), 23)
             self.assertLess(abs((focus.yMax + focus.yMin) / 2 - sum(centres) / 5), 13)
 
+    def test_family_metrics(self):
+        from statistics import mean
+
+        from fontTools.pens.statisticsPen import StatisticsPen
+
+        cmap = self.output.getBestCmap()
+        glyf = self.output["glyf"]
+        glyphs = self.output.getGlyphSet()
+        heights, widths = [], []
+        for c in hanzi()[:3755]:
+            name = cmap[ord(c)]
+            pen = StatisticsPen(glyphs)
+            glyphs[name].draw(pen)
+            heights.append(pen.meanY)
+            widths.append(glyf[name].xMax - glyf[name].xMin)
+        self.assertAlmostEqual(mean(heights) / 1024, 0.381, delta=0.0015)
+        self.assertAlmostEqual(mean(widths) / 1024, 0.921, delta=0.003)
+        for code, name in cmap.items():
+            if 0x3400 <= code <= 0x4DBF or 0x4E00 <= code <= 0x9FFF:
+                g = glyf[name]
+                self.assertGreaterEqual(g.xMin, 12, name)
+                self.assertLessEqual(g.xMax, 1012, name)
+                self.assertGreaterEqual(g.yMin, -110, name)
+                self.assertLessEqual(g.yMax, 892, name)
+
+    def test_marks(self):
+        from build import MARKS, vertical_mapping
+
+        cmap = self.output.getBestCmap()
+        vertical = vertical_mapping(self.output)
+        for char in MARKS:
+            name = cmap[ord(char)]
+            self.assertEqual(contours(self.output, vertical[name]), contours(self.original, name))
+            self.assertLess(self.output["glyf"][name].xMax, 512)
+        dash = self.output["glyf"][cmap[0x2014]]
+        self.assertEqual((dash.xMin, dash.xMax), (0, 1024))
+        for char in "A0z":
+            name = cmap[ord(char)]
+            self.assertEqual(contours(self.output, name), contours(self.original, name))
+
     def test_decomposition(self):
         self.assertEqual(len(set(hanzi())), 6763)
         parts = {"茨": set("艹次"), "次": set("冫欠"), "冫": {"冫"}}

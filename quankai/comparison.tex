@@ -1,0 +1,40 @@
+% Compile from the repository root after building all three proof stages.
+\documentclass{article}
+\usepackage[paperwidth=196mm,paperheight=128mm,margin=0pt]{geometry}
+\usepackage{xcolor}
+\pagestyle{empty}\topskip=0pt\parindent=0pt\unitlength=1bp
+\definecolor{jade}{HTML}{00665C}\definecolor{gray}{HTML}{4B5D60}\definecolor{border}{HTML}{CDD9D5}
+\def\tw{cache/TW-Kai.ttf}
+\def\reg{tmp/regional/YinshuiQuanKai-Regular.ttf}
+\def\bal{tmp/balanced/YinshuiQuanKai-Regular.ttf}
+\def\kai{tmp/quankai/YinshuiQuanKai-Regular.ttf}
+\def\song{cache/YinshuiSong-Regular.ttf}
+\def\hei{cache/YinshuiHei-Regular.ttf}
+\def\wen{cache/YinshuiWenKai-Regular.ttf}
+\def\fang{cache/YinshuiZhuqueFang-Regular.ttf}
+\def\face#1#2#3{{\font\f="[#1]" at #2bp\f #3}}
+\def\note#1#2#3{\put(#1,#2){\color{gray}\face{\song}{10}{#3}}}
+\def\bar#1{\put(20,#1){\color{border}\rule{515bp}{.5bp}}}
+\def\page#1#2{\begin{picture}(555,362)\put(20,331){\color{jade}\face{\song}{15}{#1}}\bar{319}\bar{38}\note{20}{17}{#2}}
+\def\finish{\end{picture}\par\newpage}
+\def\examples#1#2#3{\put(#1,288){\color{jade}\face{\song}{13}{#3}}%
+\put(#1,234){\face{#2}{31}{薄藏茨骨髓}}%
+\put(#1,182){\face{#2}{31}{房肩令雨雪}}%
+\put(#1,130){\face{#2}{31}{角解虎亮黄}}%
+\put(#1,78){\face{#2}{31}{毒全差舌反}}}
+\def\pair#1#2#3{\note{20}{#1}{#2}\put(75,#1){\face{#3}{34}{髂髑骨滑骼髓}}\put(315,#1){\face{#3}{34}{菌苛苦葵蕾莉}}}
+\def\paragraphsample#1#2{\put(75,#1){\face{#2}{18}{薄雾里，茶苗长势茂盛。花落之后，几只小鸟藏在树梢。}}}
+\def\mix#1#2#3#4{\put(74,#1){\face{#2}{19}{#3前文}\face{#4}{19}{薄雾散去，茶园里传来欢笑声。}\face{#2}{19}{后文}}}
+\begin{document}
+\page{饮水全楷\quad 地区字形修订}{左、中两列只比较笔形，不调整字面和基线。右列为饮水宋体，供核对部件结构。}
+\examples{21}{\tw}{全字库楷书}\examples{200}{\reg}{饮水全楷}\examples{379}{\song}{饮水宋体}
+\finish
+\page{饮水全楷\quad 字体内部的高低与大小}{上下两行均为全楷。左组看「骨」，右组看「苦」。尚未施加混排的整体放大和上移。}
+\pair{261}{调整前}{\reg}\pair{194}{调整后}{\bal}\bar{163}
+\note{20}{119}{调整前}\paragraphsample{119}{\reg}\note{20}{71}{调整后}\paragraphsample{71}{\bal}
+\finish
+\page{饮水全楷\quad 同字号、同基线混排}{每行首尾为参照字体，中间为全楷。两组只改变全楷，排版时不另加缩放或位移。}
+\note{20}{283}{调整前}\mix{280}{\song}{宋体}{\bal}\mix{250}{\hei}{黑体}{\bal}\mix{220}{\wen}{文楷}{\bal}\mix{190}{\fang}{仿宋}{\bal}\bar{166}
+\note{20}{139}{调整后}\mix{136}{\song}{宋体}{\kai}\mix{106}{\hei}{黑体}{\kai}\mix{76}{\wen}{文楷}{\kai}\mix{46}{\fang}{仿宋}{\kai}
+\finish
+\end{document}
