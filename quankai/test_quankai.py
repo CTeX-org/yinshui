@@ -62,6 +62,16 @@ class ProofTest(unittest.TestCase):
         self.assertNotIn("煳", self.forms)
         self.assertEqual(len(self.forms["膜"]), 6)
 
+    def test_regional_recipes(self):
+        self.assertEqual(len(self.forms), 716)
+        for char in "肩零莹角虎毒黄令雨":
+            self.assertIn(char, self.forms)
+        for char in "过资煳":
+            self.assertNotIn(char, self.forms)
+        # The added stroke in the middle of 角 must extend below the last crossbar.
+        self.assertTrue(any(500 < x < 570 and y < -80 for p in self.forms["角"] for x, y, _ in p))
+        self.assertIn((491, 632, 633, 768), map(bounds, self.forms["肩"]))
+
     def test_decomposition(self):
         self.assertEqual(len(set(hanzi())), 6763)
         parts = {"茨": set("艹次"), "次": set("冫欠"), "冫": {"冫"}}

@@ -12,7 +12,7 @@ from mainland import Outline, contours, mainland_forms
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_SHA256 = "535a4061443e1cc2ef9cb714653d536076aa73d239a391bf8b43d142a99b4724"
-VERSION = "0.004"
+VERSION = "0.005"
 POSTSCRIPT = "YinshuiQuanKai-Regular"
 
 

@@ -123,6 +123,10 @@ def grass_head(char, donor, target):
 
 # Original contours, donor, donor indices, and target boxes for dot and rising stroke.
 ICE = [
+    ("均", (2, 3), "匀", (0, 1), (506, 257, 681, 359), (439, 66, 761, 224)),
+    ("韵", (6, 7), "匀", (0, 1), (559, 331, 707, 426), (520, 124, 785, 288)),
+    ("昀", (4, 5), "匀", (0, 1), (492, 292, 656, 389), (440, 69, 727, 240)),
+    ("筠", (6, 7), "匀", (0, 1), (548, 162, 692, 254), (499, -8, 731, 131)),
     ("茨", (4, 5), "资", (3, 2), (160, 301, 302, 410), (101, 38, 331, 254)),
     ("羡", (1, 2), "资", (3, 2), (153, 169, 308, 278), (104, -52, 350, 137)),
     ("懿", (7, 8), "资", (3, 2), (490, 490, 580, 590), (460, 234, 568, 408)),
@@ -267,6 +271,257 @@ def grass_recipes():
     return recipes
 
 
+# Lower left and upper right dots of the rain component change direction.
+RAIN = {
+    "霸": (9, 10),
+    "雹": (4, 5),
+    "霍": (6, 7),
+    "雷": (7, 8),
+    "蕾": (6, 8),
+    "擂": (7, 9),
+    "霖": (4, 5),
+    "零": (5, 6),
+    "漏": (2, 4),
+    "露": (8, 9),
+    "霉": (8, 9),
+    "霓": (3, 4),
+    "懦": (3, 5),
+    "糯": (4, 6),
+    "霹": (7, 8),
+    "蠕": (6, 7),
+    "儒": (3, 5),
+    "孺": (3, 5),
+    "霜": (7, 8),
+    "霞": (7, 8),
+    "霄": (5, 6),
+    "需": (3, 5),
+    "雪": (3, 4),
+    "雨": (1, 3),
+    "震": (4, 5),
+    "酃": (2, 3),
+    "薷": (4, 7),
+    "藿": (None, 9),
+    "攉": (7, 8),
+    "嚅": (4, 6),
+    "嚯": (4, 5),
+    "濡": (5, 7),
+    "灞": (9, 7),
+    "孀": (4, 10),
+    "樗": (3, 5),
+    "檑": (2, 4),
+    "襦": (5, 6),
+    "雩": (5, 6),
+    "雯": (3, 4),
+    "霆": (4, 5),
+    "霈": (4, 5),
+    "霏": (4, 5),
+    "霎": (5, 6),
+    "霪": (8, 9),
+    "霰": (8, 9),
+    "霾": (9, 10),
+}
+
+
+# Index of the outside contour, interval below the bottom crossbar,
+# stem centre, stem width and tip. Use shorter tails above another component.
+HORN = {
+    "触": (3, 130, 131, 320, 36, 28),
+    "角": (0, 160, 164, 535, 51, -122),
+    "解": (0, 132, 133, 298, 36, 53),
+    "确": (2, 150, 154, 708, 46, -101),
+    "蟹": (2, 197, 200, 299, 32, 237),
+    "懈": (0, 160, 163, 459, 31, 24),
+    "嘴": (2, 192, 195, 582, 40, -114),
+    "獬": (0, 142, 146, 494, 35, 74),
+    "廨": (1, 204, 205, 446, 34, 12),
+    "邂": (1, 83, 84, 460, 31, 120),
+    "桷": (0, 91, 94, 712, 42, -94),
+    "槲": (2, 131, 134, 494, 35, 48),
+    "觳": (0, 155, 159, 288, 39, -35),
+    "斛": (0, 136, 141, 311, 39, 25),
+    "觖": (0, 209, 213, 315, 38, 39),
+    "觚": (0, 4, 8, 284, 37, 42),
+    "觜": (1, 187, 190, 495, 44, -118),
+    "觥": (1, 2, 6, 293, 38, 30),
+    "觫": (3, 205, 210, 284, 37, 38),
+}
+
+
+def extend_stem(base, k, start, end, cx, width, tip):
+    p = base[k]
+    x0, y0, _ = p[start]
+    x1, y1, _ = p[end]
+
+    def edge(x):
+        return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+    a, b = cx - width / 2, cx + width / 2
+    base[k] = (
+        p[: start + 1]
+        + [
+            (b, edge(b), 1),
+            (b, tip + width * 0.93, 1),
+            (b - 2, tip + width * 0.32, 0),
+            (cx + 1, tip, 1),
+            (a + 2, tip + width * 0.21, 0),
+            (a, tip + width, 1),
+            (a, edge(a), 1),
+        ]
+        + p[end:]
+    )
+
+
+# Join the two downstrokes with a gently rising top bar. The endpoints
+# follow the winding of the existing strokes, so the join has no overlaps.
+JI_LEGS = {
+    "彪": (2, 37, 41, 1, 62, 70),
+    "虎": (2, 38, 44, 1, 58, 66),
+    "唬": (3, 21, 29, 4, 3, 14),
+    "搋": (4, 32, 36, 3, 36, 46),
+    "琥": (2, 26, 33, 3, 44, 54),
+    "虢": (2, 26, 30, 3, 33, 44),
+    "褫": (3, 21, 28, 4, 28, 39),
+    "篪": (4, 27, 34, 5, 29, 36),
+    "亮": (2, 26, 31, 5, 43, 52),
+    "沿": (3, 26, 32, 6, 1, 12),
+    "船": (6, 37, 44, 7, 3, 12),
+}
+
+
+def join_legs(base, left, a, b, right, c, d):
+    p, q = base[left], base[right]
+    base[left] = section(p, b, a) + section(q, d, c)
+    return right
+
+
+# Join the vertical of 由 to the horizontal immediately above it.
+YELLOW = {
+    "黄": (0, 20, 22, 2, 14, 16, 501, 47),
+    "磺": (2, 32, 0, 4, 0, 3, 669, 40),
+    "簧": (12, 35, 38, 3, 34, 38, 478, 44),
+    "潢": (0, 5, 7, 4, 27, 31, 608, 41),
+    "璜": (1, 35, 0, 5, 40, 42, 621, 40),
+    "癀": (0, 22, 26, 1, 0, 2, 612, 38),
+    "蟥": (11, 31, 34, 2, 30, 34, 634, 37),
+}
+
+
+def join_vertical(base, k, a, b, j, c, d, centre, width):
+    p, q = base[k], base[j]
+
+    def edge(path, i, j, x):
+        x0, y0, _ = path[i]
+        x1, y1, _ = path[j]
+        return (x, y0 + (x - x0) * (y1 - y0) / (x1 - x0), 1)
+
+    left, right = centre - width / 2, centre + width / 2
+    base[k] = (
+        section(p, b, a)
+        + [edge(p, a, b, right), edge(q, c, d, right)]
+        + section(q, d, c)
+        + [edge(q, c, d, left), edge(p, a, b, left)]
+    )
+    return j
+
+
+# Turn a nearly horizontal head stroke into a left-falling stroke. Keep the
+# two junctions of the vertical fixed; only change the stroke between them.
+FALLING = {
+    "舌": (0, 145, 0, 125),
+    "甜": (3, 113, 0, 101),
+    "恬": (0, 135, 0, 119),
+    "舔": (0, 106, 0, 94),
+    "憩": (0, 0, 44, 92),
+    "舐": (0, 106, 145, 98),
+    "壬": (0, 157, 0, 128),
+    "任": (1, 103, 147, 123),
+    "妊": (2, 95, 129, 114, 2.06),
+    "恁": (0, 38, 81, 74),
+    "荏": (3, 6, 47, 78),
+    "衽": (1, 34, 82, 103),
+}
+
+
+def falling_head(base, index, start, end, height, ratio=2.65):
+    p = base[index]
+    x, y, _ = p[start]
+    u, v, _ = p[end]
+    width = round((u - x) * (ratio))
+    base[index] = section(p, end, start) + [
+        (x - width * 0.74, y - height * 0.4, 0),
+        (x - width, y - height * 0.4, 1),
+        (x - width * 1.12, y - height * 0.35, 0),
+        (x - width * 0.83, y - height * 0.18, 1),
+        (u + width * 0.48, v + height * 0.48, 0),
+        (u + width * 0.55, v + height * 0.94, 1),
+        (u + width * 0.59, v + height * 1.12, 0),
+        (u + width * 0.88, v + height * 0.79, 1),
+        (u + width * 1.15, v + height * 0.47, 0),
+        (u + width * 0.90, v + height * 0.39, 1),
+        (u + width * 0.35, v + height * 0.12, 0),
+    ]
+
+
+PERSON = {"全": 0, "栓": 0, "拴": 0, "荃": 3, "筌": 5}
+
+
+MOTHER = {"毒": (0, (91, -170, 938, 357)), "碡": (3, (412, -141, 964, 346)), "纛": (5, (202, 326, 868, 502))}
+
+# First sloping stroke of 反. Raise its right end but retain its connection to the stem.
+REVERSE = {
+    "反": (0, 139, 0),
+    "板": (0, 0, 35),
+    "扳": (0, 0, 43),
+    "版": (1, 0, 31),
+    "返": (1, 0, 35),
+    "叛": (2, 118, 0),
+    "阪": (0, 0, 33),
+    "坂": (1, 47, 67),
+    "畈": (0, 0, 41),
+    "皈": (3, 138, 0),
+    "舨": (4, 0, 35),
+}
+
+
+def first_slash(base, k, a, b):
+    p = base[k]
+    left, _, r, _ = bounds(section(p, a, b))
+    w = r - left
+    for i in list(range(a, b + 1)) if a < b else [*range(a, len(p)), *range(b + 1)]:
+        x, y, on = p[i]
+        # Preserve stroke thickness at the attached end.
+        t = max(0, (x - left) / w - 0.18) / 0.82
+        p[i] = (x, y + round(t * t * 55), on)
+
+
+# Align the descent of the sheep radical with its central stem. Each group
+# gives the two junctions on the lowest horizontal, and the next anchor.
+SHEEP = {
+    "差": (0, 0, 139, 153, 475, 225),
+    "羞": (0, 0, 137, 146, 500, 248),
+    "磋": (2, 0, 119, 130, 635, 227),
+    "搓": (0, 0, 127, 140, 614, 239),
+    "嗟": (2, 0, 120, 131, 545, 239),
+    "嵯": (1, 33, 166, 179, 589, 231),
+    "槎": (1, 89, 216, 227, 597, 223),
+    "瘥": (0, 0, 140, 153, 598, 172),
+    "蹉": (0, 179, 29, 41, 620, 242),
+    "羌": (0, 0, 235, 246, 413, 205),
+}
+
+
+def sheep(base, k, left, right, last, cx, cy):
+    p = base[k]
+    # Bring both shoulders of the descending stroke towards the middle.
+    start, end = section(p, left, right), section(p, last, left)
+    while len(start) > 1 and start[-2][0] < cx + 36 and abs(start[-2][1] - cy) < 35:
+        start.pop()
+    start[-1] = (cx + 29, cy + 4, 1)
+    start[0] = (cx - 33, cy - 2, 1)
+    _, y, _ = end[0]
+    base[k] = start + [(cx + 16, cy - (cy - y) * 0.51, 0)] + end[:-1] + [(cx - 45, cy - 26, 0)]
+
+
 def mainland_forms(font: TTFont) -> dict[str, Outline]:
     """Return only the variants, separately from any output format or cmap."""
     cmap = font.getBestCmap()
@@ -277,13 +532,112 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
     grass = grass_recipes()
     moons = moon_recipes()
     ice = {row[0]: row[1:] for row in ICE}
+    dots = {}
+    for row in Path(__file__).with_name("dots.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        char, *values = row.split()
+        dots[char] = tuple(map(int, values))
     forms = {}
-    for char in sorted(grass.keys() | ice.keys() | moons.keys() | BONE.keys()):
+    for char in sorted(
+        grass.keys()
+        | ice.keys()
+        | moons.keys()
+        | BONE.keys()
+        | dots.keys()
+        | RAIN.keys()
+        | HORN.keys()
+        | JI_LEGS.keys()
+        | YELLOW.keys()
+        | FALLING.keys()
+        | PERSON.keys()
+        | set("痊醛")
+        | MOTHER.keys()
+        | REVERSE.keys()
+        | SHEEP.keys()
+    ):
         # All components address original contour indices, even when combined.
         base = source(char)
         removed = set()
         prefix = []
         suffix = []
+        if char in SHEEP:
+            sheep(base, *SHEEP[char])
+        if char in MOTHER:
+            index, target = MOTHER[char]
+            removed.update(range(index, index + 5))
+            donor = source("母")
+            left, bottom, right, top = bounds(pt for contour in donor for pt in contour)
+            x, y, X, Y = target
+            for part in donor:
+                suffix.append(
+                    [
+                        (
+                            x + (u - left) * (X - x) / (right - left),
+                            y + (v - bottom) * (Y - y) / (top - bottom),
+                            flag,
+                        )
+                        for u, v, flag in part
+                    ]
+                )
+        if char in REVERSE:
+            first_slash(base, *REVERSE[char])
+        if char in FALLING:
+            falling_head(base, *FALLING[char])
+        if char in YELLOW:
+            removed.add(join_vertical(base, *YELLOW[char]))
+        if char in PERSON:
+            i = PERSON[char]
+            base[i] = fit(source("合")[0], bounds(base[i]))
+        if char == "痊":
+            base[0] = (
+                base[0][:145]
+                + [
+                    (558, 460, 0),
+                    (550, 481, 0),
+                    (560, 488, 1),
+                    (580, 499, 0),
+                    (625, 472, 0),
+                    (640, 453, 1),
+                    (639, 446, 0),
+                ]
+                + base[0][165:]
+            )
+        if char == "醛":
+            base[1] = (
+                base[1][:145]
+                + [
+                    (598, 440, 0),
+                    (595, 455, 0),
+                    (600, 467, 1),
+                    (612, 479, 0),
+                    (662, 450, 0),
+                    (668, 437, 1),
+                    (668, 428, 0),
+                ]
+                + base[1][160:]
+            )
+        if char in HORN:
+            extend_stem(base, *HORN[char])
+        if char in JI_LEGS:
+            removed.add(join_legs(base, *JI_LEGS[char]))
+        if char == "藿":
+            base[3] = section(base[3], 43, 0)
+            suffix.append(fit(source("雾")[4], (302, 268, 377, 309)))
+        if char in RAIN:
+            for i in RAIN[char]:
+                if i is not None:
+                    left, b, r, t = bounds(base[i])
+                    inset = round((r - left) * 0.095)
+                    if i == RAIN[char][0] and char in "灞雹霉霓霰":
+                        b += round((t - b) * 0.26)
+                        inset += 7
+                    base[i] = fit(source("雾")[4], (left + inset, b, r - inset, t))
+        if char in dots:
+            index, start, end, *target = dots[char]
+            if start < 0:
+                removed.add(index)
+            else:
+                base[index] = section(base[index], start, end)
+            suffix.append(fit(source("户")[0], target))
         if char in grass:
             donor, indices, target = grass[char]
             removed.update(indices)
