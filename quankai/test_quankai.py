@@ -84,7 +84,8 @@ class ProofTest(unittest.TestCase):
                 with self.subTest(char=char):
                     base = self.original_parts(char)
                     head, *body = self.forms[char]
-                    self.assertEqual(body, [p for i, p in enumerate(base) if i not in (left, right)])
+                    if char not in "荆茎":
+                        self.assertEqual(body, [p for i, p in enumerate(base) if i not in (left, right)])
                     # Cut across the new bar inside the old gap, away from both uprights.
                     start, end = bounds(base[left])[2], bounds(base[right])[0]
                     mid = (start + end) // 2
@@ -94,6 +95,20 @@ class ProofTest(unittest.TestCase):
                     self.assertTrue(25 <= width <= 45, width)
         for char in "劳荣药莲蓝":
             self.assertNotIn(char, self.forms)
+
+    def test_gb_components(self):
+        # 开 is a single component whose bars and legs enclose a counter. 幵 is two separate 干.
+        parts = [bounds(p) for p in self.forms["荆"]]
+        lower = [b for b in parts if b[2] < 650 and b[3] < 450]
+        self.assertEqual(len(lower), 2)
+        outer, counter = sorted(lower)
+        self.assertGreater(outer[2] - outer[0], 500)
+        self.assertTrue(outer[1] < counter[1] and counter[2] < outer[2] and counter[3] < outer[3])
+        for i in (2, 3):
+            self.assertIn(self.original_parts("荆")[i], self.forms["荆"])
+        # The upper strokes of 茎 do not cross, so they leave no closed counter as 又 does.
+        self.assertEqual(len(self.forms["茎"]), 3)
+        self.assertFalse(any(bounds(p)[2] - bounds(p)[0] < 250 for p in self.forms["茎"]))
 
     def test_moons_with_shared_contours(self):
         # The body must survive when the inner strokes share its contour.
@@ -348,6 +363,7 @@ class ProofTest(unittest.TestCase):
             ("飧", 540, 511),
             ("毒", 435, 138),
             ("碡", 612, 155),
+            ("茎", 500, 190),
         ]
         with TTFont(self.source) as regional:
             glyphs = regional.getGlyphSet()
