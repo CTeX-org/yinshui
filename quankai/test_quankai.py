@@ -15,14 +15,42 @@ from mainland import (
     RAIN_SHARED,
     bounds,
     contours,
+    foot_recipes,
     mainland_forms,
     rain_recipes,
+    stroke_recipes,
+    trace,
 )
 
 from build import POSTSCRIPT, PROOF_VERSION, ROOT, replace, verify
 
 # CI passes the actual release artifact; the default remains the local proof.
 TARGET = None
+
+# One or more characters for each regional structure, on the original grid.
+# The first point leaves the ink and the second one enters it; - means none.
+STRUCTURE = """
+空 562 513 653 393 / 深 766 408 683 467 / 罕 576 593 652 504 / 商 567 248 603 290 / 俊 641 474 729 392
+陵 836 281 740 326 / 詹 723 406 761 445 / 稷 816 276 832 329 / 夏 307 134 - - / 复 260 152 - -
+後 438 149 - - / 匹 241 2 185 -52 / 区 291 16 242 -36 / 医 281 -3 224 -42 / 匿 218 -26 149 -71
+欧 191 73 138 38 / 枢 543 5 488 -40 / 堰 474 -37 446 -92 / 亡 386 5 328 -43 / 忙 542 99 487 50
+甚 603 168 302 -141 / 堪 720 139 427 -143 / 雪 817 91 724 -12 / 帚 741 595 717 684 / 急 775 342 - -
+丑 860 309 138 -9 / 扭 900 255 - - / 羞 856 75 511 312 / 差 541 291 491 289 / 羌 459 259 410 261
+祭 132 330 210 420 / 然 374 369 222 307 / 炙 425 480 342 475 / 延 429 145 530 315 / 寺 160 220 848 430
+等 838 196 795 337 / 廷 846 177 838 378 / 淫 879 -12 851 174 / 麻 805 247 655 285 / 魔 821 394 712 431
+蘼 701 280 520 -107 / 禹 227 226 199 31 / 离 258 65 201 115 / 偶 400 252 376 122 / 曼 - - 578 615
+最 330 476 376 503 / 鬼 476 344 430 341 / 魂 603 332 563 328 / 象 426 359 406 423 / 鼠 251 211 318 89
+鬣 623 -11 420 -48 / 充 493 654 395 653 / 流 577 695 518 654 / 育 298 -79 351 -95 / 善 619 304 487 272
+巩 418 597 455 633 / 嬴 202 25 293 507 / 邦 498 589 194 482 / 蚌 801 560 815 504 / 丸 493 113 304 242
+梁 467 487 406 485 / 曷 289 124 301 -22 / 渴 398 126 404 0 / 麴 731 -143 644 -17 / 爨 465 529 492 510
+璺 505 357 470 451 / 刹 532 57 571 118 / 墟 500 130 893 110 / 釉 440 139 314 543 / 起 596 441 - -
+卸 - - 164 -35 / 蚤 264 415 - - / 岙 360 652 586 718 / 残 703 557 860 245 / 惨 766 1 572 295
+处 707 585 623 663 / 咎 807 394 658 347 / 关 795 438 396 509 / 将 855 567 767 603 / 径 761 186 752 257
+师 273 349 225 218 / 瓯 348 443 127 18 / 徭 807 613 723 669 / 囱 - - 610 139 / 护 804 680 833 587
+扁 352 592 454 413 / 房 345 605 712 470 / 匾 221 -31 155 -84 / 甄 344 388 219 356 / 蚩 462 415 509 409
+稆 672 367 - - / 肤 256 247 241 293 / 猬 623 233 535 -74 / 非 355 55 410 -16 / 悲 364 300 408 253
+排 511 2 571 -39 / 裴 369 351 388 563 / 靡 831 325 532 -89
+"""
 
 
 class ProofTest(unittest.TestCase):
@@ -110,8 +138,81 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["茎"]), 3)
         self.assertFalse(any(bounds(p)[2] - bounds(p)[0] < 250 for p in self.forms["茎"]))
 
+    def ink(self, font, char, parts, points):
+        """Whether each point lies inside the given outline."""
+        from fontTools.pens.pointInsidePen import PointInsidePen
+
+        name = font.getBestCmap()[ord(char)]
+        replace(font, name, parts)
+        glyph = font.getGlyphSet()[name]
+        result = []
+        for x, y in points:
+            pen = PointInsidePen(None, (x + 0.5, y + 0.5))
+            glyph.draw(pen)
+            result.append(bool(pen.getResult()))
+        return result
+
+    def test_mainland_structure(self):
+        rows = [row.split() for row in STRUCTURE.replace("/", "\n").strip().splitlines()]
+        self.assertEqual(len({row[0] for row in rows}), 98)
+        with TTFont(self.source) as regional:
+            for char, *values in rows:
+                points = [tuple(map(int, pair)) for pair in (values[:2], values[2:]) if pair != ["-", "-"]]
+                state = [pair == values[:2] for pair in (values[:2], values[2:]) if pair != ["-", "-"]]
+                with self.subTest(char=char):
+                    self.assertEqual(self.ink(regional, char, self.original_parts(char), points), state)
+                    self.assertEqual(
+                        self.ink(regional, char, self.forms[char], points), [not inked for inked in state]
+                    )
+
+    def test_upright_feet(self):
+        # The original stroke sweeps to the left; here both edges run straight down to the foot.
+        recipes = foot_recipes()
+        self.assertEqual((len(recipes), sum(map(len, recipes.values()))), (127, 128))
+        self.assertEqual([c for c, legs in recipes.items() if len(legs) > 1], ["髓"])
+        with TTFont(self.source) as regional:
+            for char, legs in recipes.items():
+                for x, y, width, bottom, inner in legs:
+                    with self.subTest(char=char, x=x):
+                        left = x + round(0.012 * (bottom - y))
+                        foot = [(left + width // 2, bottom + 12), (left - width, bottom + 12)]
+                        self.assertEqual(self.ink(regional, char, self.forms[char], foot), [True, False])
+                        self.assertFalse(self.ink(regional, char, self.original_parts(char), foot)[0])
+                        for v in range(inner[0][1] - 10, bottom + 4 * width, -30):
+                            left = x + round(0.012 * (v - y))
+                            across = [(left + d, v) for d in (-8, 4, width - 4, width + 4)]
+                            self.assertEqual(
+                                self.ink(regional, char, self.forms[char], across),
+                                [False, True, True, False],
+                                v,
+                            )
+
+    def test_stroke_recipes(self):
+        for char, rows in stroke_recipes().items():
+            # Each original contour is edited at most once, so the order of the rows does not matter.
+            edited = [contour for contour, _ in rows if contour != "+"]
+            self.assertEqual(len(edited), len(set(edited)), char)
+            self.assertLess(max(map(int, edited), default=0), len(self.original_parts(char)), char)
+        base = [[(0, 0, 1), (10, 0, 1), (10, 20, 0), (0, 20, 1)], [(5, 5, 1), (6, 5, 1), (6, 6, 1)]]
+        for path, expected in [
+            ("3:1 7,8 9,1.5*", [(0, 20, 1), (0, 0, 1), (10, 0, 1), (7, 8, 1), (9, 1.5, 0)]),
+            ("1/0:1@2,-3", [(7, 2, 1), (8, 2, 1)]),
+            ("0=0,0,20,10", [(0, 0, 1), (20, 0, 1), (20, 10, 0), (0, 10, 1)]),
+            ("另.1", base[1]),
+        ]:
+            self.assertEqual(trace(path, 0, base, lambda char: base), expected, path)
+        for path in ("1:", "a:b", "0/1", "1:2@3"):
+            with self.assertRaises(ValueError):
+                trace(path, 0, base, lambda char: base)
+
+    def test_original_mainland_forms(self):
+        # Simplified characters often follow the mainland form already.
+        for char in "穷窝骏绫赡谡谲鹬鳆谌谎辋唣虏镲诞铤蓠缡馒缦钮纽馐统锍缮鳝绑执纨帆矾赢绺摇掺经鸥请绢谓诽绯":
+            self.assertNotIn(char, self.forms)
+
     def test_moons_with_shared_contours(self):
         # The body must survive when the inner strokes share its contour.
+        # Only the left edge may move, together with the upright leg.
         for char in "瘠霄肖消":
             with self.subTest(char=char):
                 base = contours(self.original, self.original.getBestCmap()[ord(char)])
@@ -119,31 +220,34 @@ class ProofTest(unittest.TestCase):
                 def bbox(parts):
                     return bounds([point for part in parts for point in part])
 
-                self.assertEqual(bbox(self.forms[char]), bbox(base))
+                self.assertEqual(bbox(self.forms[char])[1:], bbox(base)[1:])
         self.assertNotIn("煳", self.forms)
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 1112)
+        self.assertEqual(len(self.forms), 1486)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
             self.assertNotIn(char, self.forms)
         # The added stroke in the middle of 角 must extend below the last crossbar.
         self.assertTrue(any(500 < x < 570 and y < -80 for p in self.forms["角"] for x, y, _ in p))
-        self.assertIn((491, 632, 633, 768), map(bounds, self.forms["肩"]))
+        self.assertIn((493, 646, 635, 782), map(bounds, self.forms["肩"]))
 
     def test_review(self):
         with Path(__file__).with_name("review.tsv").open(encoding="utf-8") as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
         chars = [r["char"] for r in rows]
         self.assertEqual(len(chars), len(set(chars)))
-        self.assertEqual(len(chars), 2617)
+        self.assertEqual(len(chars), 2651)
         self.assertEqual({r["char"] for r in rows if r["decision"] == "已修订"}, self.forms.keys())
         flags = [r["serif"] + r["sans"] for r in rows]
         self.assertEqual(
-            [c for c, flag in zip(chars, flags) if flag == "00"], list("黄莹横镭雳雾霁霭颥鳕唠潆芜苁茎荆获蒌薮")
+            "".join(c for c, flag in zip(chars, flags) if flag == "00"),
+            "黄莹横镭雳雾霁霭颥鳕唠潆芜苁茎荆获蒌薮"
+            "伛关区嘱囱处嬷将岙嵛巩师归径惨护枢欧残殴浅犏猬瓯瞩稳窭肤脱腽诗静魉麦",
         )
+        self.assertNotIn("待确认", [r["decision"] for r in rows])
         gb = set(hanzi())
         outside = (rain_recipes().keys() | INNER.keys() | JI_LEGS.keys()) - gb
         self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, outside)
@@ -537,7 +641,8 @@ class ProofTest(unittest.TestCase):
         for char in "龗靇蘎䨭霡霢":
             self.assertLess(len(self.forms[char]), len(self.original_parts(char)), char)
         # The folded stroke joins the sweep, but the dot remains separate.
-        self.assertEqual(self.forms["魃"][1:], self.original_parts("魃")[2:])
+        self.assertEqual(len(self.forms["魃"]), len(self.original_parts("魃")) - 1)
+        self.assertEqual(self.forms["魃"][-2:], self.original_parts("魃")[-2:])
         left, _, right, _ = bounds(self.forms["嗟"][3])
         self.assertAlmostEqual((left + right) / 2, 644, delta=10)
         with TTFont(self.source) as regional:
