@@ -2,9 +2,12 @@
 
 [议题 #8](https://github.com/CTeX-org/yinshui/issues/8) 的筛查材料，基于 [PR #7 合并版 `39c0664`](https://github.com/CTeX-org/yinshui/tree/39c0664c7ce8905f03bb2ccbdbf9e57acb9de3c8)。每格**左边是当时的饮水全楷，右边是饮水宋体**，用来核对部件结构，不是修改前后对比。7,579 是待复核的新增候选数，不是确认需要修改的字数。
 
-修订后的左右对照：[GB 2312 内的九个草字头](gb-grass/README.md)。
+修订后的左右对照：
 
-待修的补充清单：[GB 2312 内另有 37 字的部件与大陆写法不同](gb-structure/README.md)。它们没有列在下面的筛查结果里，或者列出后看图时漏掉了。
+- [GB 2312 内的九个草字头](gb-grass/README.md)
+- [GB 2312 内其他部件的 529 字，以及全部 1,486 个修订字形与底本的对照](gb-forms/README.md)
+
+修订前的补充清单：[GB 2312 内另有 37 字的部件与大陆写法不同](gb-structure/README.md)。它们没有列在下面的筛查结果里，或者列出后看图时漏掉了。
 
 ## 看图和查字
 
