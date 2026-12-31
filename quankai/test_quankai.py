@@ -65,6 +65,36 @@ class ProofTest(unittest.TestCase):
         self.assertIn((160, 301, 302, 410), boxes)
         self.assertIn((101, 38, 331, 254), boxes)
 
+    def test_gb_grass(self):
+        # Identify the two original halves independently of the replacement recipe.
+        halves = {
+            "唠": (2, 4),
+            "潆": (3, 4),
+            "芜": (1, 2),
+            "苁": (2, 3),
+            "茎": (3, 4),
+            "荆": (0, 5),
+            "获": (3, 4),
+            "蒌": (5, 6),
+            "薮": (10, 9),
+        }
+        with TTFont(self.source) as regional:
+            glyphs = regional.getGlyphSet()
+            for char, (left, right) in halves.items():
+                with self.subTest(char=char):
+                    base = self.original_parts(char)
+                    head, *body = self.forms[char]
+                    self.assertEqual(body, [p for i, p in enumerate(base) if i not in (left, right)])
+                    # Cut across the new bar inside the old gap, away from both uprights.
+                    start, end = bounds(base[left])[2], bounds(base[right])[0]
+                    mid = (start + end) // 2
+                    name = regional.getBestCmap()[ord(char)]
+                    replace(regional, name, [head])
+                    width = self.stroke_width(glyphs[name], False, (start + 2, mid, end - 2), (500, 700))
+                    self.assertTrue(25 <= width <= 45, width)
+        for char in "劳荣药莲蓝":
+            self.assertNotIn(char, self.forms)
+
     def test_moons_with_shared_contours(self):
         # The body must survive when the inner strokes share its contour.
         for char in "瘠霄肖消":
@@ -79,7 +109,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 1103)
+        self.assertEqual(len(self.forms), 1112)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
@@ -93,10 +123,12 @@ class ProofTest(unittest.TestCase):
             rows = list(csv.DictReader(stream, delimiter="\t"))
         chars = [r["char"] for r in rows]
         self.assertEqual(len(chars), len(set(chars)))
-        self.assertEqual(len(chars), 2608)
+        self.assertEqual(len(chars), 2617)
         self.assertEqual({r["char"] for r in rows if r["decision"] == "已修订"}, self.forms.keys())
         flags = [r["serif"] + r["sans"] for r in rows]
-        self.assertEqual([c for c, flag in zip(chars, flags) if flag == "00"], list("黄莹横镭雳雾霁霭颥鳕"))
+        self.assertEqual(
+            [c for c, flag in zip(chars, flags) if flag == "00"], list("黄莹横镭雳雾霁霭颥鳕唠潆芜苁茎荆获蒌薮")
+        )
         gb = set(hanzi())
         outside = (rain_recipes().keys() | INNER.keys() | JI_LEGS.keys()) - gb
         self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, outside)
