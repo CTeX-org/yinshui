@@ -183,30 +183,30 @@ class ProofTest(unittest.TestCase):
                 ratio = area(regional, char) / area(self.original, char)
                 self.assertTrue(0.90 <= ratio <= 1.10, (char, ratio))
 
-    def test_component_widths(self):
+    def stroke_width(self, glyph, vertical, cuts, span):
         from statistics import median
 
         from fontTools.pens.pointInsidePen import PointInsidePen
 
         # All probes are on isolated sections of a single stroke, in the
         # original 1024-unit grid, before any whole-glyph transformations.
-        def width(glyph, vertical, cuts, span):
-            measures = []
-            for cut in cuts:
-                ink = []
-                for pos in range(*span):
-                    xy = (pos + 0.5, cut + 0.5)
-                    pen = PointInsidePen(None, xy if vertical else xy[::-1])
-                    glyph.draw(pen)
-                    if pen.getResult():
-                        ink.append(pos)
-                self.assertTrue(ink)
-                self.assertEqual(ink, list(range(ink[0], ink[-1] + 1)))
-                self.assertGreater(ink[0], span[0])
-                self.assertLess(ink[-1], span[1] - 1)
-                measures.append(len(ink))
-            return median(measures)
+        measures = []
+        for cut in cuts:
+            ink = []
+            for pos in range(*span):
+                xy = (pos + 0.5, cut + 0.5)
+                pen = PointInsidePen(None, xy if vertical else xy[::-1])
+                glyph.draw(pen)
+                if pen.getResult():
+                    ink.append(pos)
+            self.assertTrue(ink)
+            self.assertEqual(ink, list(range(ink[0], ink[-1] + 1)))
+            self.assertGreater(ink[0], span[0])
+            self.assertLess(ink[-1], span[1] - 1)
+            measures.append(len(ink))
+        return median(measures)
 
+    def test_component_widths(self):
         probes = [
             # Character, stroke is vertical, three cuts, search interval.
             ("齄", True, (201, 210, 219), (564, 656)),
@@ -229,15 +229,87 @@ class ProofTest(unittest.TestCase):
                 with self.subTest(char=char):
                     name = regional.getBestCmap()[ord(char)]
                     replace(regional, name, self.forms[char])
-                    before = width(original[name], vertical, cuts, span)
-                    after = width(regional.getGlyphSet()[name], vertical, cuts, span)
+                    before = self.stroke_width(original[name], vertical, cuts, span)
+                    after = self.stroke_width(regional.getGlyphSet()[name], vertical, cuts, span)
                     self.assertAlmostEqual(after, before, delta=3)
 
             # The final bar and the lower edge of 日 should be comparable.
             name = regional.getBestCmap()[ord("齄")]
             glyph = regional.getGlyphSet()[name]
             for span in [(-100, 0), (10, 105)]:
-                self.assertAlmostEqual(width(glyph, False, (670, 703, 740), span), 40, delta=5)
+                self.assertAlmostEqual(self.stroke_width(glyph, False, (670, 703, 740), span), 40, delta=5)
+
+    def test_stroke_joins(self):
+        with TTFont(self.source) as regional:
+            glyphs = regional.getGlyphSet()
+            cmap = regional.getBestCmap()
+            # Follow the left stem above and below the first bar of 月.
+            # A remnant of the old diagonal leaves a step in the stem.
+            for char, x, y in [
+                ("稍", 594, 261),
+                ("胍", 176, 437),
+                ("膳", 226, 422),
+                ("臆", 227, 424),
+                ("臃", 201, 430),
+                ("瑚", 724, 401),
+                ("蛸", 598, 271),
+                ("臌", 174, 422),
+            ]:
+                with self.subTest(char=char):
+                    name = cmap[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    widths = [
+                        self.stroke_width(glyphs[name], True, (z - 1, z, z + 1), (x - 71, x + 20))
+                        for z in (y + 39, y + 14, y - 52)
+                    ]
+                    self.assertLessEqual(max(widths) - min(widths), 8, widths)
+
+            # Probe both ends of the connecting bar, short of the fold.
+            for char, left, right, span in [
+                ("亮", 461, 528, (132, 233)),
+                ("虎", 492, 554, (123, 218)),
+                ("唬", 601, 642, (98, 188)),
+                ("篪", 568, 592, (40, 101)),
+                ("沿", 557, 641, (518, 667)),
+            ]:
+                with self.subTest(char=char):
+                    name = cmap[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    a, b = [
+                        self.stroke_width(glyphs[name], False, (x - 1, x, x + 1), span) for x in (left, right)
+                    ]
+                    self.assertTrue(28 <= min(a, b) <= max(a, b) <= 50, (a, b))
+                    self.assertLessEqual(abs(a - b), 8, (a, b))
+
+    def test_local_clearance(self):
+        from fontTools.pens.pointInsidePen import PointInsidePen
+
+        # Small white patches between adjacent strokes, on the regional grid.
+        # 瘩 needs clearance on the left as well as below the grass radical.
+        probes = [
+            ("瘩", 357, 424),
+            ("瘩", 543, 375),
+            ("藿", 594, 416),
+            ("霸", 411, 412),
+            ("霉", 382, 443),
+            ("匾", 462, 623),
+            ("囹", 442, 402),
+            ("翎", 290, 404),
+            ("飧", 540, 511),
+            ("毒", 435, 138),
+            ("碡", 612, 155),
+        ]
+        with TTFont(self.source) as regional:
+            glyphs = regional.getGlyphSet()
+            for char, x, y in probes:
+                with self.subTest(char=char, x=x, y=y):
+                    name = regional.getBestCmap()[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    for u in (x - 2, x, x + 2):
+                        for v in (y - 2, y, y + 2):
+                            pen = PointInsidePen(None, (u + 0.5, v + 0.5))
+                            glyphs[name].draw(pen)
+                            self.assertFalse(pen.getResult(), (u, v))
 
     def test_component_counters(self):
         # Keep the original counters of 虫. Translate both contours of 口
