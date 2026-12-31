@@ -4,6 +4,8 @@
 
 修订后的左右对照：[GB 2312 内的九个草字头](gb-grass/README.md)。
 
+待修的补充清单：[GB 2312 内另有 37 字的部件与大陆写法不同](gb-structure/README.md)。它们没有列在下面的筛查结果里，或者列出后看图时漏掉了。
+
 ## 看图和查字
 
 先看[四页精选校样](highlights.pdf)或[选例索引](highlights.tsv)。也可以按页查看图片：
