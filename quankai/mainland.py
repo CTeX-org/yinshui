@@ -613,6 +613,8 @@ COMPONENTS = {
     "拐": (range(3), "另", 2, (423, -137, 951, 626)),
     "厩": ((0, 1, 2, 3, 5, 6), "既", 5, (292, -82, 968, 573)),
     "丽": ((0, 5), "一", 1, (148, 537, 928, 658)),
+    # 荊 already has 开 with continuous bars, at nearly the same size.
+    "荆": ((1, 4), "荊", 2, (105, -113, 627, 438)),
 }
 
 # Replace the projecting top bar of 敢 with a folded stroke. Retain both
@@ -1187,7 +1189,7 @@ WINDOW = [
 ]
 
 
-LOCAL_FORMS = set("望廒微异纛蜈魃瘟毒碡犟窗璁沉霻")
+LOCAL_FORMS = set("望廒微异纛蜈魃瘟毒碡犟窗璁沉霻茎")
 
 
 def local_form(char, base, removed, suffix, source):
@@ -1199,6 +1201,10 @@ def local_form(char, base, removed, suffix, source):
                 suffix.append([(x + 20, y * 0.91 + 16, b) for x, y, b in part])
             else:
                 suffix.append([(x * 0.86 + 246, y * 0.85 + 310, b) for x, y, b in part])
+    if char == "茎":
+        # The lower part of 痉 has the same height, so move it without scaling.
+        removed.update((0, 1, 2))
+        suffix.extend([(x - 124, y + 4, b) for x, y, b in part] for part in source("痉")[3:])
     if char == "犟":
         base[1] = section(base[1], 81, 36) + [
             (527, 596, 1),
