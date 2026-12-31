@@ -86,6 +86,7 @@ PACKAGED_FILES = {
             "mainland.py",
             "optical.py",
             "moon.tsv",
+            "rain.tsv",
             "grass.tsv",
             "dots.tsv",
             "candidates.py",
