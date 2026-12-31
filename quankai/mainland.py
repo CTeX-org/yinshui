@@ -420,11 +420,34 @@ JI_LEGS = {
     "亮": (2, 26, 31, 5, 43, 52, 151, 164),
     "沿": (3, 26, 32, 6, 1, 12, 544, 598),
     "船": (6, 37, 44, 7, 3, 12, 522, 541),
+    "㜫": (4, 8, 18, 5, 2, 9, 207, 215),
+    "㵟": (3, 6, 13, 4, 26, 30, 213, 224),
+    "䉠": (4, 3, 18, 5, 36, 0, 116, 124),
+    "䥩": (0, 6, 14, 1, 27, 31, 237, 244),
+    "嶶": (5, 4, 16, 6, 32, 37, 122, 129),
+    "癓": (8, 22, 30, 9, 31, 42, 111, 123),
+    "矀": (8, 8, 18, 9, 34, 0, 235, 239),
+    "薇": (1, 24, 35, 7, 31, 42, 106, 120),
+    "覹": (9, 34, 42, 11, 31, 41, 150, 156),
+    "霺": (2, 22, 30, 4, 3, 11, 44, 47),
 }
 
 
-def join_legs(base, left, a, b, right, c, d, lo, hi):
-    p, q = section(base[left], b, a), section(base[right], d, c)
+# Trim the tiny return inside the rising hook before joining the two legs.
+JI_HOOKS = {
+    "㵟": (1, 4, (533, 64, 1)),
+    "䥩": (1, 4, (603, 75, 1)),
+    "嶶": (3, 7, (514, 18, 1)),
+}
+
+
+def join_legs(char, base, left, a, b, right, c, d, lo, hi):
+    p = section(base[left], b, a)
+    if char in JI_HOOKS:
+        start, resume, corner = JI_HOOKS[char]
+        q = section(base[right], d, start - 1) + [corner] + section(base[right], resume, c)
+    else:
+        q = section(base[right], d, c)
     x, y, _ = p[-1]
     u, v, _ = q[0]
     # Ease the top edge into the fold. Round the inside corner separately
@@ -730,13 +753,39 @@ def ao(base, k, a, b, j, c, d, upper_right, lower_right, lower_left, upper_left)
 
 
 # Retain the original frame and hook of 内. The old 入 has its right leg
-# attached to the frame. Open that counter and add a falling stroke inside.
-# Frame index, endpoints on the outer and inner contours, shoulder of 人.
+# attached to the frame in most glyphs. Open the counters it encloses.
+# Frame and right counter arcs, head of 人, feet, optional left counter
+# (index, last point, return to frame). Open frames reuse the frame index.
 INNER = {
+    "㐻": ((0, 80, 100, 26, 8), (2, 4, 13), (678, 706, 461), (518, 183, 840, 201), (1, 0, 41)),
+    "㕯": ((2, 108, 127, 29, 62), (3, 9, 2), (713, 537, 563), (322, 319, 696, 338)),
+    "㘨": ((1, 100, 121, 25, 55), (2, 0, 9), (672, 691, 476), (537, 190, 817, 211)),
+    "㨅": ((0, 77, 93, 25, 14), (1, 0, 10), (445, 689, 337), (546, 107, 799, 119), (2, 0, 43)),
+    "㨥": ((5, 75, 96, 26, 9), (7, 8, 17), (697, 790, 459), (665, 192, 854, 214), (6, 0, 39)),
+    "㶧": ((0, 86, 105, 26, 13), (1, 0, 12), (672, 674, 462), (545, 182, 809, 205), (2, 0, 47)),
+    "䄲": ((0, 55, 73, 113, 9), (0, 114, 124), (655, 702, 447), (563, 156, 850, 183)),
+    "䈫": ((4, 51, 70, 108, 10), (5, 0, 9), (474, 686, 339), (549, 108, 787, 129)),
+    "䟜": ((2, 52, 74, 116, 10), (2, 117, 127), (649, 701, 463), (578, 178, 835, 202)),
+    "䪏": ((0, 80, 97, 27, 10), (1, 0, 10), (687, 733, 459), (596, 177, 847, 199), (2, 15, 43)),
+    "妠": ((2, 0, 22, 83, 11), (4, 0, 10), (632, 716, 442), (571, 149, 827, 173), (3, 12, 102)),
+    "抐": ((1, 97, 121, 0, 53), (1, 1, 11), (688, 689, 458), (553, 191, 820, 216)),
+    "汭": ((0, 49, 86, 146, 0), (1, 10, 0), (655, 652, 452), (467, 165, 801, 188)),
+    "焫": ((2, 37, 53, 92, 133), (3, 0, 9), (471, 698, 372), (555, 114, 823, 138)),
+    "笍": ((0, 96, 115, 27, 53), (1, 0, 12), (458, 547, 351), (376, 89, 686, 107)),
+    "納": ((1, 0, 22, 86, 122), (2, 0, 9), (617, 694, 436), (546, 144, 809, 166)),
+    "肭": ((0, 0, 25, 83, 9), (2, 9, 0), (664, 708, 463), (564, 160, 818, 186), (1, 12, 109)),
+    "蒳": ((6, 59, 77, 117, 14), (7, 0, 10), (480, 670, 346), (557, 112, 772, 132)),
+    "蜹": ((5, 52, 71, 110, 10), (6, 0, 11), (458, 693, 363), (596, 115, 799, 139)),
+    "訥": ((0, 0, 25, 87, 9), (2, 0, 11), (625, 711, 441), (562, 150, 823, 173), (1, 12, 110)),
+    "豽": ((0, 54, 78, 136, 3), (2, 11, 0), (595, 704, 419), (561, 130, 821, 155), (1, 6, 8)),
+    "軜": ((5, 0, 26, 91, 9), (7, 0, 10), (618, 736, 433), (587, 143, 846, 165), (6, 12, 114)),
+    "鈉": ((0, 59, 92, 155, 3), (2, 10, 0), (626, 726, 444), (580, 151, 834, 176), (1, 5, 9)),
+    "靹": ((0, 80, 100, 26, 12), (2, 0, 9), (659, 729, 465), (585, 180, 846, 202), (1, 0, 42)),
+    "魶": ((5, 0, 25, 79, 8), (7, 0, 10), (615, 715, 429), (570, 142, 819, 161), (6, 9, 95)),
     "芮": ((0, 0, 23, 89, 128), (1, 0, 10), (449, 503, 343), (301, 101, 681, 120)),
     "衲": ((0, 50, 81, 142, 180), (1, 11, 0), (627, 723, 436), (567, 153, 833, 180)),
     "枘": ((1, 0, 28, 104, 144), (2, 0, 12), (632, 706, 446), (555, 155, 826, 173)),
-    "蚋": ((3, 0, 26, 86, 9), (5, 0, 10), (620, 717, 433), (558, 152, 837, 175), 4),
+    "蚋": ((3, 0, 26, 86, 9), (5, 0, 10), (620, 717, 433), (558, 152, 837, 175), (4, 12, 108)),
 }
 
 
@@ -746,9 +795,11 @@ def inner(base, frame, counter, head, feet, extra=None):
     top, u, v = head
     l, low, r, tip = feet
     p = base[k]
-    # The last counter of 蚋 touches the left side of the frame too.
+    removed = {j} if j != k else set()
     if extra is not None:
-        closing = section(base[extra], d, 12) + section(p, 108, a)
+        index, last, resume = extra
+        closing = section(base[index], d, last) + section(p, resume, a)
+        removed.add(index)
     else:
         closing = section(p, d, a)
     # Continue the two edges of 人 through the bar, instead of inheriting
@@ -762,6 +813,10 @@ def inner(base, frame, counter, head, feet, extra=None):
         return (target, y1 + (target - x1) * (y2 - y1) / (x2 - x1), 1)
 
     closing[-1], p[b] = at(left + 2), at(right + 2)
+    # Shorten the crown between the bar and an overlying radical.
+    rise = min(1, (top - p[b][1]) / 74)
+    # Steeper left strokes need a narrower turn at the tip.
+    turn = min(1, max(0, (151 - (u - l)) / 22))
     base[k] = (
         section(p, b, c)
         + inside
@@ -774,25 +829,25 @@ def inner(base, frame, counter, head, feet, extra=None):
             (r - 19, tip, 1),
             (r - 42, tip + 18, 0),
             (u - 24, v - 105, 1),
-            (u - 51, v - 178, 0),
-            (l + 24, low + 9, 1),
-            (l - 14, low - 13, 0),
-            (l + 9, low + 13, 1),
+            (u - 51 + 4 * turn, v - 178 - 13 * turn, 0),
+            (l + 24 - 8 * turn, low + 9 + 4 * turn, 1),
+            (l - 14 + 4 * turn, low - 13 - 3 * turn, 0),
+            (l + 9 - 5 * turn, low + 13 - 3 * turn, 1),
             (u - 74, v - 138, 0),
             (closing[0][0], closing[0][1] - 4, 0),
         ]
         + closing
         + [
-            (left + 7, top - 54, 0),
+            (left + 7, top - 54 * rise, 0),
             (left - 12, top - 15, 1),
             (left - 20, top + 1, 0),
             (left, top, 1),
-            (right + 32, top - 12, 0),
-            (right + 19, top - 37, 1),
-            (right + 3, top - 66, 0),
+            (right + 32 * rise, top - 12, 0),
+            (right + 19 * rise, top - 37 * rise, 1),
+            (right + 3 * rise, top - 66 * rise, 0),
         ]
     )
-    return {j, extra} if extra is not None else {j}
+    return removed
 
 
 # The vertical, crossbar and high dot in 术 belong to the recipient. Draw
@@ -1132,7 +1187,7 @@ WINDOW = [
 ]
 
 
-LOCAL_FORMS = set("望廒微异纛蜈魃瘟毒碡犟窗璁沉")
+LOCAL_FORMS = set("望廒微异纛蜈魃瘟毒碡犟窗璁沉霻")
 
 
 def local_form(char, base, removed, suffix, source):
@@ -1184,19 +1239,36 @@ def local_form(char, base, removed, suffix, source):
         removed.update((5, 6))
         suffix.extend([fit(source("母")[0], box) for box in [(621, 224, 719, 288), (598, 93, 698, 149)]])
     if char == "魃":
-        base[1] = section(base[1], 79, 48) + [
-            (743, 260, 1),
-            (774, 326, 0),
-            (765, 337, 1),
-            (702, 324, 1),
-            (698, 325, 0),
-            (694, 345, 1),
-            (742, 362, 1),
-            (771, 386, 0),
-            (797, 376, 1),
-            (841, 354, 0),
-            (841, 341, 1),
+        # Join the folded bar of 又 to the left sweep. Keep the two
+        # original diagonals and let the right-falling stroke start freely.
+        sweep, legs = base[0], base[1]
+        base[0] = (
+            section(sweep, 6, 4)
+            + [
+                (736, 346, 0),
+                (775, 362, 1),
+                (788, 369, 0),
+                (806, 359, 1),
+                (845, 335, 0),
+                (842, 328, 1),
+                (834, 315, 0),
+            ]
+            + section(legs, 81, 50)
+            + [(751, 245, 0), (766, 309, 1), (763, 315, 0), (750, 311, 1), (697, 296, 0), (660, 300, 1)]
+        )
+        removed.add(1)
+    if char == "霻":
+        # Open the six counters of 曲 without scaling its outer strokes.
+        for i in range(10, 16):
+            left, bottom, right, top = bounds(base[i])
+            base[i] = fit(base[i], (left - 4, bottom - 3, right + 4, top + 3))
+        base[5] = [(x, y + (159 - y) * 0.16, flag) for x, y, flag in base[5]]
+        base[6] = [
+            (x, y + (9 if 36 <= i <= 49 else -5 if 25 <= i <= 31 else 0), flag)
+            for i, (x, y, flag) in enumerate(base[6])
         ]
+        base[7] = fit(base[7], (417, -63, 586, 2))
+        base[8] = fit(base[8], (392, 24, 626, 86))
     if char == "望":
         removed.update(range(3))
         base[3] = [(x - 10, y + 7, flag) for x, y, flag in base[3]]
@@ -1649,7 +1721,12 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         if char in SHEEP:
             sheep(base, *SHEEP[char])
             if char == "嗟":
-                base[3] = [(x + max(0, 620 - x) * 0.43, y, b) for x, y, b in base[3]]
+                # Centre the long bar on the stem; keep the short bar clear of the sweep.
+                for i, (x, y, flag) in enumerate(base[3]):
+                    shift = -23 if 15 <= i <= 61 else 10
+                    if i >= 70:
+                        shift += max(0, 598 - x) * 0.21
+                    base[3][i] = (x + shift, y, flag)
         if char in BLADE:
             index, start, target = BLADE[char]
             base[index] = base[index][start:]
@@ -1743,7 +1820,7 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         if char in HORN:
             extend_stem(base, *HORN[char])
         if char in JI_LEGS:
-            removed.add(join_legs(base, *JI_LEGS[char]))
+            removed.add(join_legs(char, base, *JI_LEGS[char]))
         if char in rain:
             rain_dots(char, base, rain[char], dot_template, suffix)
         if char in dots:
@@ -1757,6 +1834,8 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
             donor, indices, target = grass[char]
             removed.update(indices)
             # In these glyphs the right half shares a stroke with the body.
+            if char == "蕶":
+                base[0] = section(base[0], 80, 280)
             if char == "孽":
                 base[1] = base[1][:60] + [(617, 609, 0)] + base[1][125:]
             if char == "蘩":

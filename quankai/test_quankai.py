@@ -9,7 +9,15 @@ from pathlib import Path
 
 from candidates import components, hanzi
 from fontTools.ttLib import TTFont
-from mainland import RAIN_SHARED, bounds, contours, mainland_forms, rain_recipes
+from mainland import (
+    INNER,
+    JI_LEGS,
+    RAIN_SHARED,
+    bounds,
+    contours,
+    mainland_forms,
+    rain_recipes,
+)
 
 from build import POSTSCRIPT, PROOF_VERSION, ROOT, replace, verify
 
@@ -71,7 +79,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 1071)
+        self.assertEqual(len(self.forms), 1103)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
@@ -85,14 +93,15 @@ class ProofTest(unittest.TestCase):
             rows = list(csv.DictReader(stream, delimiter="\t"))
         chars = [r["char"] for r in rows]
         self.assertEqual(len(chars), len(set(chars)))
-        self.assertEqual(len(chars), 2576)
+        self.assertEqual(len(chars), 2608)
         self.assertEqual({r["char"] for r in rows if r["decision"] == "已修订"}, self.forms.keys())
         flags = [r["serif"] + r["sans"] for r in rows]
         self.assertEqual([c for c, flag in zip(chars, flags) if flag == "00"], list("黄莹横镭雳雾霁霭颥鳕"))
         gb = set(hanzi())
-        self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, set(rain_recipes()) - gb)
-        self.assertEqual(set(chars) - gb, set(rain_recipes()) - gb)
-        self.assertEqual(flags.count("--"), 243)
+        outside = (rain_recipes().keys() | INNER.keys() | JI_LEGS.keys()) - gb
+        self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, outside)
+        self.assertEqual(set(chars) - gb, outside)
+        self.assertEqual(flags.count("--"), 275)
         self.assertEqual([flags.count(f) for f in ("11", "10", "01")], [2215, 20, 88])
         # Fingerprint the ordered result of candidates.py, not the manual decisions.
         inventory = "".join(c + flag for c, flag in zip(chars, flags) if flag not in ("00", "--"))
@@ -275,6 +284,8 @@ class ProofTest(unittest.TestCase):
                 ("唬", 601, 642, (98, 188)),
                 ("篪", 568, 592, (40, 101)),
                 ("沿", 557, 641, (518, 667)),
+                ("薇", 437, 469, (90, 168)),
+                ("霺", 453, 475, (27, 99)),
             ]:
                 with self.subTest(char=char):
                     name = cmap[ord(char)]
@@ -291,6 +302,9 @@ class ProofTest(unittest.TestCase):
         # Small white patches between adjacent strokes, on the regional grid.
         # 瘩 needs clearance on the left as well as below the grass radical.
         probes = [
+            ("薇", 453, 168),
+            ("薇", 453, 90),
+            ("嶶", 442, 174),
             ("瘩", 357, 424),
             ("瘩", 543, 375),
             ("藿", 594, 416),
@@ -332,6 +346,11 @@ class ProofTest(unittest.TestCase):
                     self.assertLess(max(x for x, _ in centres[:2]), min(x for x, _ in centres[2:]))
                     for top, bottom in ((0, 1), (2, 3)):
                         self.assertGreater(centres[top][1], centres[bottom][1])
+                    if char in "㸌䉙䨎灞㵢㽭䇕䡼䨭擂橒檑燸礌礝礵醽":
+                        left = centres[0][1] - centres[1][1]
+                        right = centres[2][1] - centres[3][1]
+                        self.assertEqual(left, right)
+                        self.assertTrue(h <= left <= 1.5 * h)
                     shapes = []
                     for x, y in centres:
                         l, b = x - w // 2, y - h // 2
@@ -426,6 +445,11 @@ class ProofTest(unittest.TestCase):
                 ("蚋", 695, 490, 418),
                 ("衲", 702, 490, 418),
                 ("芮", 482, 383, 329),
+                ("肭", 687, 505, 444),
+                ("㕯", 515, 607, 542),
+                ("抐", 669, 502, 439),
+                ("蜹", 679, 412, 344),
+                ("㨥", 762, 504, 434),
             ]:
                 with self.subTest(char=char):
                     a, b = runs(char, above, x - 50, x + 50, True)
@@ -450,6 +474,39 @@ class ProofTest(unittest.TestCase):
                     pen = AreaPen(None)
                     regional.getGlyphSet()[name].draw(pen)
                     self.assertGreater(abs(pen.value), minimum, char)
+
+    def test_compound_details(self):
+        # Distinguish the two encodings of 内 and the two forms of 呐.
+        for char in "內内吶呐":
+            self.assertNotIn(char, self.forms)
+        self.assertEqual(self.forms["㕯"][:2], self.original_parts("㕯")[:2])
+        for char in "㨅焫蒳蜹䖅蕓蕶蘎蘦虂":
+            with self.subTest(char=char):
+                # The single grass stroke spans both uprights.
+                left, bottom, right, _ = bounds(self.forms[char][0])
+                self.assertGreater(right - left, 450)
+                self.assertGreater(bottom, 450)
+        for char in "龗靇蘎䨭霡霢":
+            self.assertLess(len(self.forms[char]), len(self.original_parts(char)), char)
+        # The folded stroke joins the sweep, but the dot remains separate.
+        self.assertEqual(self.forms["魃"][1:], self.original_parts("魃")[2:])
+        left, _, right, _ = bounds(self.forms["嗟"][3])
+        self.assertAlmostEqual((left + right) / 2, 644, delta=10)
+        with TTFont(self.source) as regional:
+            glyphs = regional.getGlyphSet()
+            for char, x, span, low, high in [
+                ("魃", 706, (275, 385), 35, 44),
+                ("霻", 497, (-128, -35), 28, 38),
+                ("龗", 304, (-38, 22), 21, 31),
+                ("龗", 304, (25, 86), 21, 31),
+                ("靇", 304, (-36, 34), 22, 32),
+                ("靇", 304, (41, 106), 22, 32),
+            ]:
+                with self.subTest(char=char, span=span):
+                    name = regional.getBestCmap()[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    width = self.stroke_width(glyphs[name], False, (x - 1, x, x + 1), span)
+                    self.assertTrue(low <= width <= high, width)
 
     def test_component_counters(self):
         # Keep the original counters of 虫. Translate both contours of 口
