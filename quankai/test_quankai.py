@@ -10,8 +10,6 @@ from pathlib import Path
 from candidates import components, hanzi
 from fontTools.ttLib import TTFont
 from mainland import (
-    INNER,
-    JI_LEGS,
     RAIN_SHARED,
     bounds,
     contours,
@@ -50,6 +48,29 @@ STRUCTURE = """
 扁 352 592 454 413 / 房 345 605 712 470 / 匾 221 -31 155 -84 / 甄 344 388 219 356 / 蚩 462 415 509 409
 稆 672 367 - - / 肤 256 247 241 293 / 猬 623 233 535 -74 / 非 355 55 410 -16 / 悲 364 300 408 253
 排 511 2 571 -39 / 裴 369 351 388 563 / 靡 831 325 532 -89
+邻 396 393 366 341 / 捌 469 191 503 148 / 蜣 394 -40 789 400 / 夢 380 695 362 571 / 蒁 639 692 559 707
+茣 645 583 529 633 / 蓃 590 615 455 641 / 䔺 690 700 611 720 / 靀 378 374 449 417 / 腦 257 211 245 265
+膠 220 233 209 285 / 請 470 -98 512 -109 / 靜 164 -57 211 -70 / 愛 311 129 - - / 優 436 68 - -
+竅 693 503 593 540 / 勢 515 427 469 458 / 擔 643 446 807 427 / 編 674 658 598 656 / 啟 390 624 370 560
+貪 440 523 520 508 / 尋 784 612 - - / 歸 857 593 - - / 籬 166 138 148 49 / 區 230 -13 201 -70
+號 - - 630 165 / 髎 298 562 215 536 / 骲 331 593 222 539 / 䯆 370 580 252 528 / 䯍 333 573 224 519
+觸 - - 309 169 / 觘 - - 292 147 / 䚗 - - 272 146 / 將 487 390 515 441 / 廣 783 515 767 454
+塊 597 294 550 290 / 輩 370 465 420 468 / 攜 826 88 749 113 / 網 759 106 569 32 / 獵 463 155 697 153
+謁 479 121 485 13 / 嶺 347 221 426 204 / 話 807 583 543 468 / 縒 644 329 593 325 / 統 651 622 571 575
+認 543 397 444 382 / 過 699 523 547 491 / 誄 741 599 466 515 / 麵 731 -99 820 630 / 詆 603 -41 653 14
+嚴 500 360 440 325 / 籙 641 509 755 334 / 髮 576 126 557 144 / 築 583 328 539 501 / 營 474 95 357 36
+贅 286 529 327 537 / 飪 860 515 792 558 / 饅 770 533 744 563 / 嬤 520 358 940 294 / 麼 806 412 852 313
+諶 842 84 473 -94 / 瑤 489 437 505 471 / 時 893 296 853 456 / 侹 903 178 893 354 / 饗 463 256 518 246
+颼 - - 782 341 / 諮 507 322 479 521 / 誕 753 490 585 178 / 詮 509 630 640 594 / 煙 728 358 569 331
+鈞 727 146 628 304 / 執 564 239 576 271 / 飯 833 563 835 610 / 紐 886 274 - - / 旈 - - 914 13
+鐵 607 208 443 163 / 綁 491 437 484 472 / 襖 683 527 630 514 / 總 558 367 751 282 / 櫜 723 331 659 316
+繕 739 297 617 255 / 術 376 270 613 138 / 騷 478 427 - - / 韞 671 473 751 423 / 歔 377 53 512 118
+誤 493 441 - - / 驟 864 242 812 9 / 櫲 723 353 678 362 / 嵹 824 319 781 449 / 殺 415 374 447 116
+禦 - - 384 309 / 棎 827 420 756 479 / 緻 604 292 908 437 / 哵 547 53 561 -31 / 鷀 395 600 351 633
+滍 600 413 647 405 / 聖 624 272 314 189 / 聽 240 146 146 180 / 烎 687 614 585 545 / 廐 523 8 380 36
+釁 490 518 525 538 / 鱝 558 494 614 517 / 蝳 610 -1 689 94 / 鉛 918 298 634 594 / 弚 748 193 842 237
+溦 - - 432 213 / 粣 665 570 592 -44 / 㓁 812 434 679 466 / 囧 568 561 688 324 / 冇 360 -36 414 -62
+䳭 238 618 307 113 / 氝 412 88 361 316 / 皶 189 48 - -
 """
 
 
@@ -154,7 +175,7 @@ class ProofTest(unittest.TestCase):
 
     def test_mainland_structure(self):
         rows = [row.split() for row in STRUCTURE.replace("/", "\n").strip().splitlines()]
-        self.assertEqual(len({row[0] for row in rows}), 98)
+        self.assertEqual(len({row[0] for row in rows}), 211)
         with TTFont(self.source) as regional:
             for char, *values in rows:
                 points = [tuple(map(int, pair)) for pair in (values[:2], values[2:]) if pair != ["-", "-"]]
@@ -188,6 +209,10 @@ class ProofTest(unittest.TestCase):
                             )
 
     def test_stroke_recipes(self):
+        gb = set(hanzi())
+        for name, inside in (("strokes.tsv", True), ("extended.tsv", False)):
+            table = Path(__file__).with_name(name).read_text(encoding="utf-8").splitlines()[1:]
+            self.assertEqual({row[0] in gb for row in table}, {inside}, name)
         for char, rows in stroke_recipes().items():
             # Each original contour is edited at most once, so the order of the rows does not matter.
             edited = [contour for contour, _ in rows if contour != "+"]
@@ -209,6 +234,25 @@ class ProofTest(unittest.TestCase):
         # Simplified characters often follow the mainland form already.
         for char in "穷窝骏绫赡谡谲鹬鳆谌谎辋唣虏镲诞铤蓠缡馒缦钮纽馐统锍缮鳝绑执纨帆矾赢绺摇掺经鸥请绢谓诽绯":
             self.assertNotIn(char, self.forms)
+        # So do a few others.
+        for char in "備縫鋒潔豔醖緑録舮鈩脌佸鴰":
+            self.assertNotIn(char, self.forms)
+
+    def test_separate_variants(self):
+        # Mainland fonts keep the older form of a component in these separately encoded characters.
+        for char in "橫黃奧吳別冊強虛錄淥旣溫娛侶宮戶勻囪":
+            self.assertNotIn(char, self.forms)
+
+    def test_extents(self):
+        # A wrong coordinate in a table would stick out of the original character.
+        for char, parts in self.forms.items():
+            old, new = [
+                bounds([point for part in outline for point in part])
+                for outline in (self.original_parts(char), parts)
+            ]
+            self.assertLessEqual(
+                max(old[0] - new[0], old[1] - new[1], new[2] - old[2], new[3] - old[3]), 70, char
+            )
 
     def test_moons_with_shared_contours(self):
         # The body must survive when the inner strokes share its contour.
@@ -225,7 +269,7 @@ class ProofTest(unittest.TestCase):
         self.assertEqual(len(self.forms["膜"]), 6)
 
     def test_regional_recipes(self):
-        self.assertEqual(len(self.forms), 1486)
+        self.assertEqual(len(self.forms), 6004)
         for char in "肩零莹角虎毒黄令雨":
             self.assertIn(char, self.forms)
         for char in "过资煳":
@@ -239,20 +283,19 @@ class ProofTest(unittest.TestCase):
             rows = list(csv.DictReader(stream, delimiter="\t"))
         chars = [r["char"] for r in rows]
         self.assertEqual(len(chars), len(set(chars)))
-        self.assertEqual(len(chars), 2651)
+        self.assertEqual(len(chars), 7628)
         self.assertEqual({r["char"] for r in rows if r["decision"] == "已修订"}, self.forms.keys())
         flags = [r["serif"] + r["sans"] for r in rows]
         self.assertEqual(
             "".join(c for c, flag in zip(chars, flags) if flag == "00"),
             "黄莹横镭雳雾霁霭颥鳕唠潆芜苁茎荆获蒌薮"
-            "伛关区嘱囱处嬷将岙嵛巩师归径惨护枢欧残殴浅犏猬瓯瞩稳窭肤脱腽诗静魉麦",
+            "伛关区嘱囱处嬷将岙嵛巩师归径惨护枢欧残殴浅犏猬瓯瞩稳窭肤脱腽诗静魉麦邻",
         )
         self.assertNotIn("待确认", [r["decision"] for r in rows])
         gb = set(hanzi())
-        outside = (rain_recipes().keys() | INNER.keys() | JI_LEGS.keys()) - gb
-        self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, outside)
-        self.assertEqual(set(chars) - gb, outside)
-        self.assertEqual(flags.count("--"), 275)
+        # Noto was compared within GB 2312 only.
+        self.assertEqual({c for c, flag in zip(chars, flags) if flag == "--"}, set(chars) - gb)
+        self.assertEqual(flags.count("--"), 5251)
         self.assertEqual([flags.count(f) for f in ("11", "10", "01")], [2215, 20, 88])
         # Fingerprint the ordered result of candidates.py, not the manual decisions.
         inventory = "".join(c + flag for c, flag in zip(chars, flags) if flag not in ("00", "--"))

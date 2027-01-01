@@ -150,7 +150,7 @@ GRASS_OFFSETS = {
 
 
 def grass_head(char, donor, target):
-    head = fit(max(donor, key=lambda p: bounds(p)[3]), target)
+    head = fit(donor, target)
     if char in GRASS_OFFSETS:
         offsets = GRASS_OFFSETS[char]
         for a, b in pairwise(offsets):
@@ -313,10 +313,12 @@ POINT = re.compile(rf"({NUMBER}),({NUMBER})(\*?)$")
 
 
 def stroke_recipes():
+    """strokes.tsv covers GB 2312, extended.tsv the characters beyond it. Both use one syntax."""
     recipes = {}
-    for row in Path(__file__).with_name("strokes.tsv").read_text(encoding="utf-8").splitlines()[1:]:
-        char, contour, path = row.split("\t")
-        recipes.setdefault(char, []).append((contour, path))
+    for name in ("strokes.tsv", "extended.tsv"):
+        for row in Path(__file__).with_name(name).read_text(encoding="utf-8").splitlines()[1:]:
+            char, contour, path = row.split("\t")
+            recipes.setdefault(char, []).append((contour, path))
     return recipes
 
 
@@ -1900,7 +1902,11 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
                 base[1] = base[1][:60] + [(617, 609, 0)] + base[1][125:]
             if char == "蘩":
                 base[0] = base[0][:143] + [(626, 598, 0)]
-            prefix.append(grass_head(char, source(donor), target))
+            # The head is the highest contour of the donor unless the table names another one.
+            donor, _, index = donor.partition(".")
+            strokes = source(donor)
+            head = strokes[int(index)] if index else max(strokes, key=lambda p: bounds(p)[3])
+            prefix.append(grass_head(char, head, target))
         if char in ice:
             indices, donor, (dot, rise), hi, lo = ice[char]
             removed.update(indices)
