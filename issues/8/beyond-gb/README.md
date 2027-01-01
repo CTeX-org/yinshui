@@ -27,17 +27,17 @@
   - [第 17 张](sheet-17.png)：黄 27；麥 37；户 54
   - [第 18 张](sheet-18.png)：户 52；几字底、微 72
   - [第 19 张](sheet-19.png)：几字底、微 15；穴头、罙、㓁 108
-  - [第 20 张](sheet-20.png)：穴头、罙、㓁 64；冏、囧 59
+  - [第 20 张](sheet-20.png)：穴头、罙、㓁 65；冏、囧 59
   - [第 21 张](sheet-21.png)：夋、夌、坴、畟、詹 126
   - [第 22 张](sheet-22.png)：夋、夌、坴、畟、詹 25；匸 88；亡、曷、甚 6
   - [第 23 张](sheet-23.png)：亡、曷、甚 126
   - [第 24 张](sheet-24.png)：麻 40；非 49；寺、廷、延 30
   - [第 25 张](sheet-25.png)：寺、廷、延 37；彐、丑 84
-  - [第 26 张](sheet-26.png)：彐、丑 32；禹、禺、离、禽 90
+  - [第 26 张](sheet-26.png)：彐、丑 35；禹、禺、离、禽 90
   - [第 27 张](sheet-27.png)：鬼、象、鼠 111；祭、將、䍃 12
-  - [第 28 张](sheet-28.png)：祭、將、䍃 78；曼、最 27；充、流 18
+  - [第 28 张](sheet-28.png)：祭、將、䍃 77；曼、最 27；充、流 18
   - [第 29 张](sheet-29.png)：充、流 26；丰、邦、耒 81；差、善 12
-  - [第 30 张](sheet-30.png)：差、善 41；舌、壬 68；录 12
+  - [第 30 张](sheet-30.png)：差、善 38；舌、壬 68；录 12
   - [第 31 张](sheet-31.png)：录 20；吕 27；敖、敢、叟、奥 72
   - [第 32 张](sheet-32.png)：敖、敢、叟、奥 25；氐、反、刃、次、匀 96
   - [第 33 张](sheet-33.png)：氐、反、刃、次、匀 36；犮、术、全、吴、呈、强 90
@@ -45,7 +45,7 @@
   - [第 35 张](sheet-35.png)：今、令 117；食 6
   - [第 36 张](sheet-36.png)：食 27；夊 96
   - [第 37 张](sheet-37.png)：夊 23；其他部件 96
-- [逐字索引](changes.tsv)：按字或码位查所在的图片和行列，行列从 1 开始。有 990 字兼有几处改动，「本字全部修订」一列写明它相对底本的全部改动，包括以前几轮的。
+- [逐字索引](changes.tsv)：按字或码位查所在的图片和行列，行列从 1 开始。有 994 字兼有几处改动，「本字全部修订」一列写明它相对底本的全部改动，包括以前几轮的。
 
 ## 核对后保留的 461 字
 
@@ -70,7 +70,7 @@ GB 2312 以外的字，FandolKai 大多没有，文楷 GB 也只有一部分，�
 
 ## 复现
 
-修改前取 [#10 合并版 `1e5893a`](https://github.com/CTeX-org/yinshui/commit/1e5893a838f92646466d83157cbf103bf1eed483)，修改后取 [`029cc26`](https://github.com/CTeX-org/yinshui/commit/029cc26566f7f48e2554859741f413146c5941f1)。在两个提交的独立工作树中分别运行 `python build.py`，以下 `base`、`new` 依次指向这两个工作树，命令在本目录运行。制图使用 fontTools 4.69.1 和 Pillow 13.0.0。
+修改前取 [#10 合并版 `1e5893a`](https://github.com/CTeX-org/yinshui/commit/1e5893a838f92646466d83157cbf103bf1eed483)，修改后取 [`ecf2a61`](https://github.com/CTeX-org/yinshui/commit/ecf2a6160bd4576f1ddb32bc360ed7c21fef8090)。在两个提交的独立工作树中分别运行 `python build.py`，以下 `base`、`new` 依次指向这两个工作树，命令在本目录运行。制图使用 fontTools 4.69.1 和 Pillow 13.0.0。
 
 ```sh
 for index in changes kept; do
@@ -79,9 +79,9 @@ for index in changes kept; do
 done
 ```
 
-脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是 `changes.tsv` 里的字，`kept.tsv` 里的字没有变化；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/029cc26566f7f48e2554859741f413146c5941f1/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
+脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是 `changes.tsv` 里的字，`kept.tsv` 里的字没有变化；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/ecf2a6160bd4576f1ddb32bc360ed7c21fef8090/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
 
 正式全楷的 SHA-256：
 
 - 修改前：`ac30fd2ba1fb3bae1ff24d819ec086632bdc6553be37b3ae008b87db0f4b687d`
-- 修改后：`22ab4a41e1d4ba23097b0cb51b123cab74a03ec4b5fb630e347e9420d0cfe653`
+- 修改后：`92212adbb0f6b561115eaa100da1434aeb96bb8910c15e42e20dd2b8b62666cc`
