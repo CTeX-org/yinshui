@@ -446,6 +446,40 @@ class ProofTest(unittest.TestCase):
             for span in [(-100, 0), (10, 105)]:
                 self.assertAlmostEqual(self.stroke_width(glyph, False, (670, 703, 740), span), 40, delta=5)
 
+    def test_resized_strokes(self):
+        # A stroke keeps the weight of its neighbours when its component is resized.
+        probes = [
+            # Character, stroke is vertical, cut, search interval, width range.
+            ("瀗", False, 565, (460, 530), 20, 28),
+            ("耚", False, 225, (480, 570), 28, 38),
+            ("耮", False, 205, (500, 580), 30, 40),
+            ("剨", False, 300, (540, 610), 27, 36),
+            ("麨", False, 350, (190, 250), 27, 36),
+            ("䴮", False, 350, (205, 275), 29, 38),
+            ("㧖", False, 640, (520, 620), 27, 36),
+            ("阸", False, 640, (500, 600), 26, 36),
+            ("翇", False, 500, (80, 180), 24, 34),
+            ("坺", False, 620, (260, 390), 31, 40),
+            ("棢", False, 650, (30, 130), 26, 36),
+            ("㢾", True, 340, (600, 720), 29, 38),
+            ("吂", False, 420, (185, 500), 32, 46),
+            ("䥰", False, 640, (310, 530), 34, 48),
+            ("奩", False, 500, (-180, 70), 32, 46),
+            ("㙠", False, 360, (130, 360), 34, 46),
+            ("䡎", False, 700, (150, 470), 38, 52),
+            ("㧂", False, 620, (300, 530), 38, 52),
+            ("妭", False, 680, (210, 440), 38, 52),
+            ("鮁", False, 660, (170, 440), 38, 52),
+        ]
+        with TTFont(self.source) as regional:
+            for char, vertical, cut, span, least, most in probes:
+                with self.subTest(char=char):
+                    name = regional.getBestCmap()[ord(char)]
+                    replace(regional, name, self.forms[char])
+                    glyph = regional.getGlyphSet()[name]
+                    width = self.stroke_width(glyph, vertical, (cut - 1, cut, cut + 1), span)
+                    self.assertTrue(least <= width <= most, width)
+
     def test_paired_strokes(self):
         # Both uprights of 非 are one stroke; the left one is slightly lighter down to its foot.
         with TTFont(self.source) as regional:
