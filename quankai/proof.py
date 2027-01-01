@@ -41,7 +41,7 @@ def main():
         reviewed = "".join(row["char"] for row in csv.DictReader(stream, delimiter="\t"))
     header = template.split(r"\begin{document}")[0]
     header = header.replace("逐字校样", "候选与反查").replace(
-        "按部件排列，同一字只列一次。", "按审查表排列，每行六字，反查补入的字列在末尾。"
+        "先列次、骨、草字头，其余按码位排列，同一字只列一次。", "按审查表排列，每行六字，反查补入的字列在末尾。"
     )
     typeset(header + r"\begin{document}\end{document}", reviewed, "review")
 

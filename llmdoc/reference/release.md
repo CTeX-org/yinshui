@@ -17,7 +17,7 @@ python ctan.py pack
 
 - `FONTS` 的七个 TTF，以及生成的 `yinshui.tex`、`yinshui.pdf`。
 - `PACKAGED_FILES` 指定的[包 README](../../ctan/README.md)、`OFL.txt`、`LICENSE`、`CHANGELOG.md`、`build.py`、`requirements.txt`。
-- `PACKAGED_FILES` 还列出 `quankai/` 下的十二个文件：`build.py`、`mainland.py`、`optical.py`、`strokes.tsv`、`feet.tsv`、`moon.tsv`、`rain.tsv`、`grass.tsv`、`dots.tsv`、`candidates.py`、`test_quankai.py` 和 `review.tsv`。`pack` 会检查 `mainland.py` 读取的每张 TSV 表都已列入。压缩包不含校样脚本、样章、`SHA256SUMS` 或 `ctan.py`。
+- `PACKAGED_FILES` 还列出 `quankai/` 下的十三个文件：`build.py`、`mainland.py`、`optical.py`、`strokes.tsv`、`extended.tsv`、`feet.tsv`、`moon.tsv`、`rain.tsv`、`grass.tsv`、`dots.tsv`、`candidates.py`、`test_quankai.py` 和 `review.tsv`。`pack` 会检查 `mainland.py` 读取的每张 TSV 表都已列入。压缩包不含校样脚本、样章、`SHA256SUMS` 或 `ctan.py`。
 
 ## 从预发布到 CTAN
 

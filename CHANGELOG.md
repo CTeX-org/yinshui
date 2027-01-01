@@ -8,8 +8,9 @@ text of its CTAN announcement, so entries are written in English.
 - Add Yinshui QuanKai Regular, based on TW-Kai 11512.1, as a second Kai
   family. The collection now contains seven fonts. Yinshui WenKai remains
   the default Kai family.
-- Revise 1,484 hanzi and two radical symbols in QuanKai for mainland
-  Chinese usage. Adjust glyph size, position and punctuation to match the
+- Revise 6,002 hanzi and two radical symbols in QuanKai for mainland
+  Chinese usage: 1,214 hanzi in GB 2312 and 4,788 others that share their
+  components. Adjust glyph size, position and punctuation to match the
   other Yinshui families, retaining the original forms of seven punctuation
   marks for vertical text.
 
