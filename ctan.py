@@ -85,6 +85,8 @@ PACKAGED_FILES = {
             "build.py",
             "mainland.py",
             "optical.py",
+            "strokes.tsv",
+            "feet.tsv",
             "moon.tsv",
             "rain.tsv",
             "grass.tsv",
@@ -232,6 +234,11 @@ def pack(args: argparse.Namespace) -> None:
     for origin in PACKAGED_FILES.values():
         if not (ROOT / origin).is_file():
             raise CtanError(f"{origin} is missing")
+    # The packaged build must come with every table that it reads.
+    tables = re.findall(r'"([a-z]+\.tsv)"', (ROOT / "quankai/mainland.py").read_text(encoding="utf-8"))
+    for name in tables:
+        if f"quankai/{name}" not in PACKAGED_FILES:
+            raise CtanError(f"quankai/{name} is not packaged")
     for spec in build.FONTS:
         path = args.fonts / spec.file_name
         if not path.is_file():

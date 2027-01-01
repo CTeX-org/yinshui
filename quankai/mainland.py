@@ -1,5 +1,6 @@
 """Mainland forms. Read only original TW-Kai contours, never an earlier edit."""
 
+import re
 from itertools import pairwise
 from pathlib import Path
 
@@ -16,6 +17,10 @@ def contours(font: TTFont, name: str) -> Outline:
     return [
         [(*coords[i], flags[i] & 1) for i in range(prev + 1, end + 1)] for prev, end in pairwise([-1, *ends])
     ]
+
+
+def snap(glyph):
+    return [[(round(x), round(y), f) for x, y, f in p] for p in glyph]
 
 
 def bounds(points):
@@ -301,6 +306,102 @@ def fix_moons(base, edits):
     return removed
 
 
+# One step of a path in strokes.tsv: an arc of a contour, or a single point.
+NUMBER = r"-?\d+(?:\.\d+)?"
+STEP = re.compile(rf"(?:(\D)\.)?(?:(\d+)(?:/|$|(?=[@=])))?(?:(\d+):(\d+))?(?:([@=])({NUMBER}(?:,{NUMBER})+))?$")
+POINT = re.compile(rf"({NUMBER}),({NUMBER})(\*?)$")
+
+
+def stroke_recipes():
+    recipes = {}
+    for row in Path(__file__).with_name("strokes.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        char, contour, path = row.split("\t")
+        recipes.setdefault(char, []).append((contour, path))
+    return recipes
+
+
+def trace(path, own, base, source):
+    """Join original arcs, donor strokes and single points into one contour."""
+    out = []
+    for step in path.split():
+        if m := POINT.match(step):
+            out.append((float(m[1]), float(m[2]), int(not m[3])))
+            continue
+        m = STEP.match(step)
+        if not m:
+            raise ValueError(f"Bad step: {step}")
+        donor, contour, first, last, op, values = m.groups()
+        part = (source(donor) if donor else base)[own if contour is None else int(contour)]
+        if first is not None:
+            part = section(part, int(first), int(last))
+        if op:
+            values = tuple(map(float, values.split(",")))
+            part = fit(part, values) if op == "=" else [(x + values[0], y + values[1], f) for x, y, f in part]
+        out += part
+    return out
+
+
+def edit_strokes(base, rows, removed, suffix, source):
+    original = list(base)
+    for contour, path in rows:
+        if path == "-":
+            removed.add(int(contour))
+        elif contour == "+":
+            suffix.append(trace(path, None, original, source))
+        else:
+            base[int(contour)] = trace(path, int(contour), original, source)
+
+
+# The foot of an upright left stroke of 月, taken from 贿: x from the left edge
+# of a stroke 44 units wide, y from the bottom.
+FOOT = [
+    (44, 76, 1),
+    (44, 32, 0),
+    (37, 14, 1),
+    (32, 0, 0),
+    (21, 0, 1),
+    (6, 0, 0),
+    (-7, 25, 1),
+    (-15, 46, 0),
+    (-15, 55, 1),
+    (-15, 76, 0),
+]
+
+
+def foot_recipes():
+    recipes = {}
+    for row in Path(__file__).with_name("feet.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        char, *values, inner = row.split("\t")
+        points = [tuple(map(int, point.split(","))) for point in inner.split()]
+        recipes.setdefault(char, []).append((*map(int, values), points))
+    return recipes
+
+
+def stand(glyph, x, y, width, bottom, inner):
+    """Straighten the left stroke of 月 below (x, y) on its left edge and give it an upright foot.
+
+    The points of the inner edge run from the underside of the lower bar to the top."""
+
+    def edge(v):
+        # As upright as the same stroke in 请 and 谓.
+        return x + width + 0.012 * (v - y)
+
+    for p in glyph:
+        p[:] = [(edge(v), v, f) if (u, v) in inner else (u, v, f) for u, v, f in p]
+    v = inner[0][1]
+    start, end = (x, y, 1), (edge(v), v, 1)
+    k = next(k for k, p in enumerate(glyph) if start in p and end in p)
+    p = section(glyph[k], glyph[k].index(start), glyph[k].index(end))
+    # The rounded end of the lower bar may reach past the new edge.
+    while p[-2][0] < p[-1][0] + 4:
+        del p[-2]
+    scale = width / 44
+    left = edge(bottom) - width
+    rise = min(166 * scale, 0.6 * (y - bottom))
+    foot = [(left + u * scale, bottom + v * scale, f) for u, v, f in FOOT]
+    glyph[k] = p + foot + [(left - 3 * scale, bottom + rise, 1)]
+
+
 def grass_recipes():
     rows = Path(__file__).with_name("grass.tsv").read_text(encoding="utf-8").splitlines()
     recipes = {}
@@ -572,6 +673,7 @@ FALLING = {
     "妊": (2, 95, 129, 114, 1.94),
     "荏": (3, 6, 47, 78),
     "衽": (1, 34, 82, 103),
+    "岙": (0, 74, 100, 116, 2.6),
 }
 
 
@@ -678,6 +780,10 @@ BARS = {
     "籍": (0, (1, 29), (103, 119), 87, 88, 9, 30, 52, 73, 101),
     "藉": (0, (208, 226), (59, 76), 91, 92, 9, 227, 0, 31, 58),
     "藕": (7, (195, 213), (58, 76), 86, 88, 9, 214, 0, 31, 57),
+    "邦": (0, (29, 57), (141, 162), 142, 144, 14, 61, 80, 110, 137),
+    "帮": (0, (38, 55), (105, 121), 104, 106, 12, 58, 69, 87, 104),
+    "梆": (1, (0, 16), (95, 112), 132, 135, -4, 19, 35, 68, 92),
+    "蚌": (0, (25, 48), (135, 158), 138, 140, 12, 49, 66, 102, 134),
 }
 
 
@@ -988,55 +1094,6 @@ def first_slash(base, k, a, b):
         p[i] = (x, y + round(t * t * 55), on)
 
 
-# One continuous quadratic sweep from 羊 to the brush tip. Where the
-# underlying 工 or 丑 shares its edge, insert the original strokes between
-# two points on that same curve, retaining both tangents.
-# Contour, crossbar ends, brush tip interval, shoulder (x, y, width),
-# and optional shared path (start, end, upper and lower contact heights).
-SHEEP = {
-    "差": (0, 0, 139, 257, 265, 490, 236, 58, (158, 242, 117, 78)),
-    "羞": (0, 0, 137, 247, 254, 513, 260, 58, (149, 234, 184, 9)),
-    "磋": (2, 0, 119, 224, 232, 642, 235, 57, (133, 210, 116, 82)),
-    "搓": (0, 0, 127, 253, 261, 620, 247, 59, (145, 240, 142, 108)),
-    "嗟": (2, 0, 120, 142, 149, 546, 243, 58, None),
-    "嵯": (1, 33, 166, 12, 20, 606, 237, 56, (184, 276, 134, 99)),
-    "槎": (1, 89, 216, 71, 80, 611, 230, 55, (231, 60, 128, 96)),
-    "瘥": (0, 0, 140, 262, 270, 600, 177, 55, (158, 251, 82, 47)),
-    "蹉": (0, 179, 29, 160, 168, 631, 249, 57, (45, 148, 124, 92)),
-    "羌": (0, 0, 235, 259, 267, 391, 206, 57, None),
-}
-
-
-def sheep(base, k, left, right, tip, end, x, y, width, shared):
-    p = base[k]
-    top = section(p, left, right)
-    while top[-2][0] <= x + width + 5:
-        top.pop()
-    top[0] = (x, y, 1)
-    top[-1] = (x + width, y + 6, 1)
-    X, Y, _ = top[-1]
-    u, v, _ = p[tip]
-    control = X - 0.24 * (X - u)
-    mid = (Y + v) / 2
-    if shared:
-        first, last, hi, lo = shared
-        t = (Y - hi) / (Y - v)
-        z = (Y - lo) / (Y - v)
-
-        def edge(f):
-            return (X * (1 - f) ** 2 + 2 * control * f * (1 - f) + u * f * f, Y + (v - Y) * f, 1)
-
-        outer = (
-            [(X + (control - X) * t, Y + (mid - Y) * t, 0), edge(t)]
-            + section(p, first, last)
-            + [edge(z), (control + (u - control) * z, mid + (v - mid) * z, 0)]
-        )
-    else:
-        outer = [(control, mid, 0)]
-    a, b, _ = p[end]
-    base[k] = top + outer + section(p, tip, end) + [(x - 0.29 * (x - a), (b + y) / 2, 0)]
-
-
 # For 呈 and its compounds, fit the middle bar to the top of 王. Record
 # the two donor arcs, the bowl outline, its drop and the lift of the stem.
 KING = {
@@ -1277,7 +1334,8 @@ def local_form(char, base, removed, suffix, source):
         base[8] = fit(base[8], (392, 24, 626, 86))
     if char == "望":
         removed.update(range(3))
-        base[3] = [(x - 10, y + 7, flag) for x, y, flag in base[3]]
+        # 亡 and 月 stand close together above 王.
+        base[3] = [(x + 26, y + 19, flag) for x, y, flag in base[3]]
         # Scale 月 as one unit. Inset both counters and move the inner
         # edges of the hook and the sloping stem with them.
         for i, part in enumerate(source("月")):
@@ -1294,7 +1352,7 @@ def local_form(char, base, removed, suffix, source):
                 else:
                     dx = max(-9, min(7, (590 - x) * 0.075))
                     dy = (6 if j <= 14 else -6) if i == 1 else (6 if j <= 10 else -6)
-                scaled.append((483 + (x - 205) * 0.70 + dx, 287 + (y + 145) * 0.53 + dy, flag))
+                scaled.append((449 + (x - 205) * 0.70 + dx, 277 + (y + 145) * 0.53 + dy, flag))
             # The two consecutive on-curve points at the top of the fold
             # collapse onto one grid point at this scale.
             if i == 0:
@@ -1670,6 +1728,8 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
     def source(char):
         return contours(font, cmap[ord(char)])
 
+    edits = stroke_recipes()
+    feet = foot_recipes()
     grass = grass_recipes()
     moons = moon_recipes()
     rain = rain_recipes()
@@ -1681,7 +1741,9 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         dots[char] = tuple(map(int, values))
     forms = {}
     for char in sorted(
-        grass.keys()
+        edits.keys()
+        | feet.keys()
+        | grass.keys()
         | ice.keys()
         | moons.keys()
         | BONE.keys()
@@ -1709,13 +1771,14 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
         | BARS.keys()
         | BLADE.keys()
         | REVERSE.keys()
-        | SHEEP.keys()
     ):
         # All components address original contour indices, even when combined.
         base = source(char)
         removed = set()
         prefix = []
         suffix = []
+        if char in edits:
+            edit_strokes(base, edits[char], removed, suffix, source)
         if char in LOCAL_FORMS:
             local_form(char, base, removed, suffix, source)
         if char in RICE:
@@ -1724,15 +1787,6 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
             suffix.append(friend(base, *FRIEND[char]))
         if char in KING:
             king(base, *KING[char])
-        if char in SHEEP:
-            sheep(base, *SHEEP[char])
-            if char == "嗟":
-                # Centre the long bar on the stem; keep the short bar clear of the sweep.
-                for i, (x, y, flag) in enumerate(base[3]):
-                    shift = -23 if 15 <= i <= 61 else 10
-                    if i >= 70:
-                        shift += max(0, 598 - x) * 0.21
-                    base[3][i] = (x + shift, y, flag)
         if char in BLADE:
             index, start, target = BLADE[char]
             base[index] = base[index][start:]
@@ -1860,5 +1914,8 @@ def mainland_forms(font: TTFont) -> dict[str, Outline]:
             suffix.extend(frame(*fr))
         if not removed.issubset(range(len(base))):
             raise ValueError(f"Bad contour index for {char}")
-        forms[char] = prefix + [p for i, p in enumerate(base) if i not in removed] + suffix
-    return {c: [[(round(x), round(y), b) for x, y, b in p] for p in ps] for c, ps in forms.items()}
+        glyph = snap(prefix + [p for i, p in enumerate(base) if i not in removed] + suffix)
+        for leg in feet.get(char, ()):
+            stand(glyph, *leg)
+        forms[char] = snap(glyph)
+    return forms
