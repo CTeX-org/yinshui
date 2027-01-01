@@ -1334,7 +1334,8 @@ def local_form(char, base, removed, suffix, source):
         base[8] = fit(base[8], (392, 24, 626, 86))
     if char == "望":
         removed.update(range(3))
-        base[3] = [(x - 10, y + 7, flag) for x, y, flag in base[3]]
+        # 亡 and 月 stand close together above 王.
+        base[3] = [(x + 26, y + 19, flag) for x, y, flag in base[3]]
         # Scale 月 as one unit. Inset both counters and move the inner
         # edges of the hook and the sloping stem with them.
         for i, part in enumerate(source("月")):
@@ -1351,7 +1352,7 @@ def local_form(char, base, removed, suffix, source):
                 else:
                     dx = max(-9, min(7, (590 - x) * 0.075))
                     dy = (6 if j <= 14 else -6) if i == 1 else (6 if j <= 10 else -6)
-                scaled.append((483 + (x - 205) * 0.70 + dx, 287 + (y + 145) * 0.53 + dy, flag))
+                scaled.append((449 + (x - 205) * 0.70 + dx, 277 + (y + 145) * 0.53 + dy, flag))
             # The two consecutive on-curve points at the top of the fold
             # collapse onto one grid point at this scale.
             if i == 0:

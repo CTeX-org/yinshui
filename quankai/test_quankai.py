@@ -34,10 +34,10 @@ STRUCTURE = """
 陵 836 281 740 326 / 詹 723 406 761 445 / 稷 816 276 832 329 / 夏 307 134 - - / 复 260 152 - -
 後 438 149 - - / 匹 241 2 185 -52 / 区 291 16 242 -36 / 医 281 -3 224 -42 / 匿 218 -26 149 -71
 欧 191 73 138 38 / 枢 543 5 488 -40 / 堰 474 -37 446 -92 / 亡 386 5 328 -43 / 忙 542 99 487 50
-甚 603 168 302 -141 / 堪 720 139 427 -143 / 雪 817 91 724 -12 / 帚 741 595 717 684 / 急 775 342 - -
+甚 603 168 302 -141 / 堪 720 139 427 -143 / 雪 817 91 - - / 帚 741 595 - - / 急 775 342 - -
 丑 860 309 138 -9 / 扭 900 255 - - / 羞 856 75 511 312 / 差 541 291 491 289 / 羌 459 259 410 261
-祭 132 330 210 420 / 然 374 369 222 307 / 炙 425 480 342 475 / 延 429 145 530 315 / 寺 160 220 848 430
-等 838 196 795 337 / 廷 846 177 838 378 / 淫 879 -12 851 174 / 麻 805 247 655 285 / 魔 821 394 712 431
+祭 132 330 210 420 / 然 222 258 248 316 / 炙 332 429 263 437 / 延 429 145 530 315 / 寺 160 220 848 430
+等 838 196 795 337 / 廷 846 177 838 378 / 淫 879 -12 851 174 / 麻 805 247 655 285 / 魔 749 495 451 387
 蘼 701 280 520 -107 / 禹 227 226 199 31 / 离 258 65 201 115 / 偶 400 252 376 122 / 曼 - - 578 615
 最 330 476 376 503 / 鬼 476 344 430 341 / 魂 603 332 563 328 / 象 426 359 406 423 / 鼠 251 211 318 89
 鬣 623 -11 420 -48 / 充 493 654 395 653 / 流 577 695 518 654 / 育 298 -79 351 -95 / 善 619 304 487 272
@@ -403,6 +403,42 @@ class ProofTest(unittest.TestCase):
             for span in [(-100, 0), (10, 105)]:
                 self.assertAlmostEqual(self.stroke_width(glyph, False, (670, 703, 740), span), 40, delta=5)
 
+    def test_paired_strokes(self):
+        # Both uprights of 非 are one stroke; the left one is slightly lighter down to its foot.
+        with TTFont(self.source) as regional:
+            for char, cuts, left, right in [
+                ("非", (410, 255, 60), (340, 520), (560, 720)),
+                ("排", (340, 215, 40), (500, 680), (690, 850)),
+                ("悲", (530, 425, 290), (360, 500), (530, 680)),
+                ("霏", (195, 95, -50), (330, 480), (500, 670)),
+            ]:
+                name = regional.getBestCmap()[ord(char)]
+                replace(regional, name, self.forms[char])
+                glyph = regional.getGlyphSet()[name]
+                for y in cuts:
+                    with self.subTest(char=char, y=y):
+                        a, b = [self.stroke_width(glyph, True, (y - 1, y, y + 1), x) for x in (left, right)]
+                        self.assertTrue(0.85 <= a / b <= 1, (a, b))
+        # The dots in the tilted 月 are one shape at two places.
+        for char in "炙然燃":
+            first, second = self.forms[char][-2:]
+            dx, dy = first[0][0] - second[0][0], first[0][1] - second[0][1]
+            self.assertEqual(first, [(x + dx, y + dy, flag) for x, y, flag in second], char)
+
+    def test_kept_frames(self):
+        # The middle bar of 彐 is shortened; the frame around it stays where it was.
+        with TTFont(self.source) as regional:
+            # Below and above the middle bar.
+            for char, cuts in [("雪", (40, 140)), ("侵", (490, 600)), ("灵", (470, 590)), ("慧", (105, 205))]:
+                for y in cuts:
+                    with self.subTest(char=char, y=y):
+                        row = [(x, y) for x in range(600, 1000)]
+                        before, after = [
+                            [x for (x, _), ink in zip(row, self.ink(regional, char, parts, row)) if ink]
+                            for parts in (self.original_parts(char), self.forms[char])
+                        ]
+                        self.assertEqual(before, after)
+
     def test_stroke_joins(self):
         with TTFont(self.source) as regional:
             glyphs = regional.getGlyphSet()
@@ -617,8 +653,8 @@ class ProofTest(unittest.TestCase):
             name = regional.getBestCmap()[ord("望")]
             replace(regional, name, self.forms["望"])
             glyph = regional.getGlyphSet()[name]
-            for y in (416, 550, 645):
-                thickness = self.stroke_width(glyph, True, (y - 1, y, y + 1), (818, 929))
+            for y in (406, 540, 635):
+                thickness = self.stroke_width(glyph, True, (y - 1, y, y + 1), (784, 895))
                 self.assertTrue(46 <= thickness <= 60)
             for char, minima in [("毒", (5400, 4000)), ("碡", (3200, 2900)), ("纛", (940, 750))]:
                 for dot, minimum in zip(self.forms[char][-2:], minima, strict=True):
