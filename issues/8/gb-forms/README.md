@@ -17,6 +17,14 @@
   - [第七张](sheet-7.png)：字底的月
 - [逐字索引](changes.tsv)：按字或码位查所在的图片和行列，行列从 1 开始。每字只归入一组，「本字全部修订」一列写明它相对底本的全部改动，包括以前几轮的。
 
+## 审阅后调整的 94 字
+
+[PR #10 的首版](https://github.com/CTeX-org/yinshui/commit/442a4c8a0aa367966e9ca9eaa6dc7194ddeabefb)经维护者逐字看过后，又调整了 94 字，都在上面的 529 字之内。每格**左为首版，右为调整后**。
+
+- [第一张](adjust-1.png)：穴、罙、夋、畟、詹的撇和点，亡、甚的竖折，望，彐
+- [第二张](adjust-2.png)：祭、然、炙的两点，廷作部件时的中横，麻、潸的林，非的左竖
+- [逐字索引](adjust.tsv)：格式同上。「说明」一列写明个别字的额外改动。
+
 ## 全部 1,486 个修订字形
 
 包括以前几轮的修订，共 1,484 个汉字和两个部首符号。每格**左为底本，右为修订后**。右侧取地区修订阶段的字形，与底本比例相同，只看笔画差异；正式字体还会把汉字略微放大、上移。
@@ -44,19 +52,22 @@
 
 ## 复现
 
-修改前取 [#9 合并版 `d78268b`](https://github.com/CTeX-org/yinshui/commit/d78268b4799778a004e9f31807b6124ead84cd57)，修改后取 [`442a4c8`](https://github.com/CTeX-org/yinshui/commit/442a4c8a0aa367966e9ca9eaa6dc7194ddeabefb)。在两个提交的独立工作树中分别运行 `python build.py`，以下 `base`、`new` 指向这两个工作树。第二组图还需要在 `new` 中构建地区修订阶段。制图使用 fontTools 4.69.1 和 Pillow 13.0.0。
+修改前取 [#9 合并版 `d78268b`](https://github.com/CTeX-org/yinshui/commit/d78268b4799778a004e9f31807b6124ead84cd57)，首版取 [`442a4c8`](https://github.com/CTeX-org/yinshui/commit/442a4c8a0aa367966e9ca9eaa6dc7194ddeabefb)，修改后取 [`aa82fbe`](https://github.com/CTeX-org/yinshui/commit/aa82fbe742c07081877587a83768775d11bfd95b)。在三个提交的独立工作树中分别运行 `python build.py`，以下 `base`、`first`、`new` 依次指向这三个工作树。对照底本的那组图还需要在 `new` 中构建地区修订阶段。制图使用 fontTools 4.69.1 和 Pillow 13.0.0。
 
 ```sh
 (cd "$new" && python quankai/build.py --stage regional --out tmp/regional)
 python -I compare.py "$base/dist/YinshuiQuanKai-Regular.ttf" \
   "$new/dist/YinshuiQuanKai-Regular.ttf" "$new/dist/YinshuiSong-Regular.ttf" proof
+python -I compare.py "$first/dist/YinshuiQuanKai-Regular.ttf" \
+  "$new/dist/YinshuiQuanKai-Regular.ttf" "$new/dist/YinshuiSong-Regular.ttf" proof --index adjust.tsv
 python -I compare.py "$new/cache/TW-Kai-11512.1.ttf" \
   "$new/tmp/regional/YinshuiQuanKai-Regular.ttf" "$new/dist/YinshuiSong-Regular.ttf" proof --index full.tsv
 ```
 
-脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是索引里的字；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/442a4c8a0aa367966e9ca9eaa6dc7194ddeabefb/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
+脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是索引里的字；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/aa82fbe742c07081877587a83768775d11bfd95b/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
 
 正式全楷的 SHA-256：
 
 - 修改前：`808a6f5eb02bc6c202fce50f4c115067a32d632c3b1680aab62f06aeb8a25572`
-- 修改后：`c1d1aa913c1386c382d45b67384b349fc2bb39d44dc3a76f6c84f7bddfb62d21`
+- 首版：`c1d1aa913c1386c382d45b67384b349fc2bb39d44dc3a76f6c84f7bddfb62d21`
+- 修改后：`ac30fd2ba1fb3bae1ff24d819ec086632bdc6553be37b3ae008b87db0f4b687d`

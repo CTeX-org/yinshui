@@ -8,10 +8,11 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
 INK, RULE, TEXT, HEAD = "black", "#cfdcda", "#405758", "#174f4d"
-# Heading and legend for each index file.
+# Heading, legend, character size and columns for each index file.
 SETS = {
-    "changes": ("GB 2312 地区结构修订", "每格左为修改前，右为修改后"),
-    "full": ("全部地区修订字与底本对照", "每格左为底本，右为修订后"),
+    "changes": ("GB 2312 地区结构修订", "每格左为修改前，右为修改后", 118, 6),
+    "full": ("全部地区修订字与底本对照", "每格左为底本，右为修订后", 118, 6),
+    "adjust": ("审阅后调整的字", "每格左为调整前，右为调整后", 150, 5),
 }
 
 
@@ -94,7 +95,7 @@ def main():
         data = list(csv.DictReader(f, delimiter="\t"))
     verify(args.before, args.after, [row["字"] for row in data])
     fonts = (args.before, args.after)
-    heading, legend = SETS[args.index.stem]
+    heading, legend, size, cols = SETS[args.index.stem]
     picked = sorted((int(row["选例"]), row["字"], row["说明"]) for row in data if row.get("选例"))
     if picked:
         sections = [("", [p[1:] for p in picked])]
@@ -105,7 +106,7 @@ def main():
     for name, groups in images.items():
         assert Path(name).name == name and name.endswith(".png")
         title = f"{heading}（{list(images).index(name) + 1}/{len(images)}）"
-        Sheet(fonts, args.song, legend, 118).draw(args.out / name, title, list(groups.items()))
+        Sheet(fonts, args.song, legend, size, cols=cols).draw(args.out / name, title, list(groups.items()))
 
 
 if __name__ == "__main__":
