@@ -47,6 +47,26 @@
   - [第 37 张](sheet-37.png)：夊 23；其他部件 96
 - [逐字索引](changes.tsv)：按字或码位查所在的图片和行列，行列从 1 开始。有 994 字兼有几处改动，「本字全部修订」一列写明它相对底本的全部改动，包括以前几轮的。
 
+## 以前几轮修订的 1,486 个字形
+
+首次修订的 4,518 字，在上面的图里左边就是底本字形，只是随正式字体略微放大、上移。这里补上以前几轮修订过的 1,484 个汉字和两个部首符号，与上面合起来就是历来修订的全部 6,004 个字形。每格**左为底本，右为修订后**。右侧取地区修订阶段的字形，与底本比例相同，只看笔画差异。
+
+- 按部件分为 13 张图，部件名后是字数：
+  - [第 1 张](earlier-01.png)：雨 126
+  - [第 2 张](earlier-02.png)：雨 126
+  - [第 3 张](earlier-03.png)：雨 38；草字头 84
+  - [第 4 张](earlier-04.png)：草字头 126
+  - [第 5 张](earlier-05.png)：草字头 126
+  - [第 6 张](earlier-06.png)：草字头 3；月 120
+  - [第 7 张](earlier-07.png)：月 69；月在字底 42
+  - [第 8 张](earlier-08.png)：户 32；穴头、罙、罕 35；冏、夋、夌、坴、畟、詹 32；夊 12
+  - [第 9 张](earlier-09.png)：今、令、食、氐 50；内 27；禹、禺、离、禽 22
+  - [第 10 张](earlier-10.png)：角 19；非 17；匸、亡、曷、甚 47；耒、丰、邦 25
+  - [第 11 张](earlier-11.png)：反、舌、壬 21；匀、次 13；几字底、微 21；鬼、象、羊部 29；麻 12；祭、然、炙 10
+  - [第 12 张](earlier-12.png)：寺、延、廷 22；充、流、育、撤 10；彐、丑 16；曼、最 9；叟 9；鼠 9；敖 10；呈 7
+  - [第 13 张](earlier-13.png)：黄 8；敢、奥、犮、术、凡、全、母、强 36；其他单字 66
+- [逐字索引](earlier.tsv)：查法同上。「本 PR 补改」一列标出这次又改过的 46 字。
+
 ## 核对后保留的 461 字
 
 这些字含有规则涉及的部件，但底本已合大陆写法，或者在 Noto 的大陆字形里也保留旧写法。每格**左为饮水全楷，右为饮水宋体**，供核对部件结构，不是修改前后。
@@ -77,9 +97,12 @@ for index in changes kept; do
   python -I compare.py "$base/dist/YinshuiQuanKai-Regular.ttf" \
     "$new/dist/YinshuiQuanKai-Regular.ttf" "$new/dist/YinshuiSong-Regular.ttf" proof --index $index.tsv
 done
+(cd "$new" && python quankai/build.py --stage regional --out tmp/regional)
+python -I compare.py "$new/cache/TW-Kai-11512.1.ttf" \
+  "$new/tmp/regional/YinshuiQuanKai-Regular.ttf" "$new/dist/YinshuiSong-Regular.ttf" proof --index earlier.tsv
 ```
 
-脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是 `changes.tsv` 里的字，`kept.tsv` 里的字没有变化；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/ecf2a6160bd4576f1ddb32bc360ed7c21fef8090/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
+脚本先核对两版字体的码位、字形顺序和全部 `glyf` 记录，确认变化的恰好是 `changes.tsv` 里的字，`kept.tsv` 里的字没有变化，`earlier.tsv` 里的字都与底本不同；不要传 `-O` 关闭断言。三列校样按[全楷指南](https://github.com/CTeX-org/yinshui/blob/ecf2a6160bd4576f1ddb32bc360ed7c21fef8090/llmdoc/guides/quankai.md)运行 `python quankai/proof.py` 得到。
 
 正式全楷的 SHA-256：
 

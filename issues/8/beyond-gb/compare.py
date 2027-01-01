@@ -1,6 +1,7 @@
 """Render the characters that differ between two fonts, the old form on the left and the new one on the right.
 
-With --index kept.tsv, render the characters that were checked and left alone next to those of a Song font."""
+With --index kept.tsv, render the characters that were checked and left alone next to those of a Song font.
+With --index earlier.tsv, compare the source with the regional stage for the characters revised before."""
 
 import argparse
 import csv
@@ -13,6 +14,7 @@ INK, RULE, TEXT, HEAD = "black", "#cfdcda", "#405758", "#174f4d"
 # Heading, legend, character size and columns for each index file.
 SETS = {
     "changes": ("按已有规则修订的字", "每格左为修改前，右为修改后", 118, 6),
+    "earlier": ("以前几轮修订的字与底本对照", "每格左为底本，右为修订后", 118, 6),
     "kept": ("核对后保留底本的字", "每格左为饮水全楷，右为饮水宋体", 88, 8),
 }
 
@@ -23,7 +25,7 @@ def records(font):
     return {n: data[i:j] for n, i, j in zip(font.getGlyphOrder(), offsets, offsets[1:])}
 
 
-def verify(before, after, chars, kept):
+def verify(before, after, chars, index):
     with TTFont(before) as old, TTFont(after) as new:
         assert old.getGlyphOrder() == new.getGlyphOrder()
         assert old.getBestCmap() == new.getBestCmap()
@@ -31,7 +33,10 @@ def verify(before, after, chars, kept):
         changed = {n for n in a if a[n] != b[n]}
         names = {new.getBestCmap()[ord(c)] for c in chars}
         assert len(names) == len(chars)
-        assert not changed & names if kept else changed == names
+        if index == "changes":
+            assert changed == names
+        else:
+            assert not changed & names if index == "kept" else names < changed
         print(len(changed), "changed out of", len(a))
 
 
@@ -96,9 +101,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     with args.index.open(encoding="utf-8") as f:
         data = list(csv.DictReader(f, delimiter="\t"))
-    kept = args.index.stem == "kept"
-    verify(args.before, args.after, [row["字"] for row in data], kept)
-    fonts = (args.after, args.song) if kept else (args.before, args.after)
+    index = args.index.stem
+    verify(args.before, args.after, [row["字"] for row in data], index)
+    fonts = (args.after, args.song) if index == "kept" else (args.before, args.after)
     heading, legend, size, cols = SETS[args.index.stem]
     picked = sorted((int(row["选例"]), row["字"], row["说明"]) for row in data if row.get("选例"))
     if picked:
